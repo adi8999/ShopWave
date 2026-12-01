@@ -50,7 +50,72 @@ def upgrade() -> None:
             sa.Column("is_admin", sa.Boolean(), nullable=False, server_default=sa.false()),
             sa.Column("created_at", sa.DateTime(), nullable=False),
         )
+    if "products" not in existing_tables:
+        op.create_table(
+            "products",
+            sa.Column("id", sa.Integer(), primary_key=True, index=True),
+            sa.Column("name", sa.String(255), nullable=False),
+            sa.Column("description", sa.Text(), nullable=True),
+            sa.Column("price", sa.Float(), nullable=False),
+            sa.Column("category", sa.String(100), nullable=False, index=True),
+            sa.Column("image_url", sa.String(500), nullable=True),
+            sa.Column("stock", sa.Integer(), nullable=False, server_default="0"),
+            sa.Column("rating", sa.Float(), nullable=False, server_default="4.0"),
+            sa.Column("review_count", sa.Integer(), nullable=False, server_default="0"),
+            sa.Column("created_at", sa.DateTime(), nullable=False),
+        )
 
+    if "cart_items" not in existing_tables:
+        op.create_table(
+            "cart_items",
+            sa.Column("id", sa.Integer(), primary_key=True, index=True),
+            sa.Column("user_id", sa.Integer(), sa.ForeignKey("users.id"), nullable=False),
+            sa.Column("product_id", sa.Integer(), sa.ForeignKey("products.id"), nullable=False),
+            sa.Column("quantity", sa.Integer(), nullable=False, server_default="1"),
+            sa.Column("created_at", sa.DateTime(), nullable=False),
+        )
+
+    if "orders" not in existing_tables:
+        op.create_table(
+            "orders",
+            sa.Column("id", sa.Integer(), primary_key=True, index=True),
+            sa.Column("user_id", sa.Integer(), sa.ForeignKey("users.id"), nullable=False),
+            sa.Column("total_amount", sa.Float(), nullable=False),
+            sa.Column("discount_amount", sa.Float(), nullable=False, server_default="0.0"),
+            sa.Column("coupon_code", sa.String(50), nullable=True),
+            sa.Column("status", sa.String(50), nullable=False, server_default="pending_payment"),
+            sa.Column("payment_status", sa.String(50), nullable=False, server_default="pending"),
+            sa.Column("stripe_payment_intent_id", sa.String(255), nullable=True),
+            sa.Column("shipping_name", sa.String(100), nullable=True),
+            sa.Column("shipping_address", sa.String(500), nullable=True),
+            sa.Column("shipping_city", sa.String(100), nullable=True),
+            sa.Column("shipping_zip", sa.String(20), nullable=True),
+            sa.Column("created_at", sa.DateTime(), nullable=False),
+        )
+
+    if "order_items" not in existing_tables:
+        op.create_table(
+            "order_items",
+            sa.Column("id", sa.Integer(), primary_key=True, index=True),
+            sa.Column("order_id", sa.Integer(), sa.ForeignKey("orders.id"), nullable=False),
+            sa.Column("product_id", sa.Integer(), sa.ForeignKey("products.id"), nullable=False),
+            sa.Column("quantity", sa.Integer(), nullable=False),
+            sa.Column("unit_price", sa.Float(), nullable=False),
+        )
+
+    if "coupons" not in existing_tables:
+        op.create_table(
+            "coupons",
+            sa.Column("id", sa.Integer(), primary_key=True, index=True),
+            sa.Column("code", sa.String(50), unique=True, index=True, nullable=False),
+            sa.Column("percent_off", sa.Float(), nullable=True),
+            sa.Column("amount_off", sa.Float(), nullable=True),
+            sa.Column("expires_at", sa.DateTime(), nullable=True),
+            sa.Column("max_uses", sa.Integer(), nullable=True),
+            sa.Column("used_count", sa.Integer(), nullable=False, server_default="0"),
+            sa.Column("is_active", sa.Boolean(), nullable=False, server_default=sa.true()),
+            sa.Column("created_at", sa.DateTime(), nullable=False),
+        )
     # ── stripe_events (new table) ─────────────────────────────────────────────
     if "stripe_events" not in existing_tables:
         op.create_table(
