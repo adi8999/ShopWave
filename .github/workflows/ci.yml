@@ -21,9 +21,9 @@ jobs:
           fi
       - name: Scan tracked files for literal secret patterns (without printing values)
         run: |
-          if git grep -q -I -E '(sk_live_|pk_live_|AIza[0-9A-Za-z\-_]{20,}|sk-or-v1-[A-Za-z0-9]{10,}|AKIA[0-9A-Z]{16})'; then
+          if git grep -q -I -E '(sk_(live|test)_[0-9A-Za-z]{10,}|pk_(live|test)_[0-9A-Za-z]{10,}|AI''za[0-9A-Za-z\-_]{20,}|sk-or-v1-[A-Za-z0-9]{10,}|AKIA[0-9A-Z]{16})' -- ':!.github/workflows/ci.yml'; then
             echo "ERROR: Potential secret literal detected in tracked files:"
-            git grep -l -I -E '(sk_live_|pk_live_|AIza[0-9A-Za-z\-_]{20,}|sk-or-v1-[A-Za-z0-9]{10,}|AKIA[0-9A-Z]{16})'
+            git grep -l -I -E '(sk_(live|test)_[0-9A-Za-z]{10,}|pk_(live|test)_[0-9A-Za-z]{10,}|AI''za[0-9A-Za-z\-_]{20,}|sk-or-v1-[A-Za-z0-9]{10,}|AKIA[0-9A-Z]{16})' -- ':!.github/workflows/ci.yml'
             exit 1
           fi
 
