@@ -1,8 +1,12 @@
 # ⚡ ShopWave — Full-Stack E-Commerce Platform
 
+<<<<<<< HEAD
 > **Project Status**: **Staging / Hardening In Progress** — Core payment, security, migration, email abstraction, and AI-safety controls have been implemented and covered by automated tests. ShopWave is **not** guaranteed loophole-free; always complete environment-specific security checks (credential rotation, RDS security groups, TLS certificates, live Redis, and Stripe webhook verification) before handling real customer traffic.
 
 ShopWave is a full-stack e-commerce web application built with **React 19**, **FastAPI**, **PostgreSQL / SQLite**, **Redis**, **Stripe**, and an **AI shopping assistant** with allowlisted tools and user-scoped data access.
+=======
+A Deployment-ready full-stack e-commerce web application featuring user authentication, shopping cart persistence, dynamic product catalog management, administrative CRUD & sales analytics dashboard, and an **AI-powered shopping assistant chatbot with Google Gemini tool calling**.
+>>>>>>> main
 
 ---
 
@@ -68,7 +72,7 @@ Copy [backend/.env.example](backend/.env.example) to `backend/.env` and replace 
 | `EMAIL_FROM` | Email | Sender email address |
 | `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASSWORD` / `SMTP_USE_TLS` | If `EMAIL_PROVIDER=smtp` | SMTP delivery settings |
 | `AWS_SES_REGION` | If `EMAIL_PROVIDER=ses` | AWS region for SES |
-| `STRIPE_SECRET_KEY` | Payments | Stripe secret key (`sk_test_...` / `sk_live_...`) |
+| `STRIPE_SECRET_KEY` | Payments | Stripe secret key (`sk_test_...` / <live_secret_key>) |
 | `STRIPE_PUBLISHABLE_KEY` | Payments | Stripe publishable key |
 | `STRIPE_WEBHOOK_SECRET` | Prod: Yes | Stripe webhook signing secret (`whsec_...`) |
 | `S3_BUCKET` / `S3_ENDPOINT_URL` / `S3_PUBLIC_URL` | Optional | S3 or Cloudflare R2 bucket for product image uploads |
