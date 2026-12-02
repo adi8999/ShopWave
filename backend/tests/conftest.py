@@ -54,10 +54,17 @@ def db_session(create_tables):
             pass
 
     app.dependency_overrides[get_db] = override_get_db
-    # Reset in-memory rate-limit counters between tests so tests stay isolated
-    from app.security.rate_limit import _mem_store, _mem_lock
-    with _mem_lock:
-        _mem_store.clear()
+    # Reset in-memory and Redis rate-limit/cache state between tests so tests stay isolated
+    from app.security import rate_limit as rl_mod
+    from app import database as db_mod
+    with rl_mod._mem_lock:
+        rl_mod._mem_store.clear()
+    for r_client in (rl_mod._redis_client, db_mod._redis_client):
+        if r_client is not None:
+            try:
+                r_client.flushdb()
+            except Exception:
+                pass
     yield session
 
     app.dependency_overrides.pop(get_db, None)

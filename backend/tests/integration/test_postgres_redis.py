@@ -107,13 +107,13 @@ class TestPostgresIntegration:
         }
 
         def attempt_checkout(tok: str) -> int:
-            with TestClient(app) as c:
-                r = c.post(
-                    "/api/orders/checkout",
-                    json=payload,
-                    headers={"Authorization": f"Bearer {tok}"},
-                )
-                return r.status_code
+            c = TestClient(app)
+            r = c.post(
+                "/api/orders/checkout",
+                json=payload,
+                headers={"Authorization": f"Bearer {tok}"},
+            )
+            return r.status_code
 
         try:
             with ThreadPoolExecutor(max_workers=5) as pool:

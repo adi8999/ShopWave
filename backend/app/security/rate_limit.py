@@ -11,6 +11,7 @@ import logging
 import os
 import threading
 import time
+import uuid
 from collections import defaultdict, deque
 from typing import Deque
 
@@ -72,12 +73,13 @@ local key    = KEYS[1]
 local now    = tonumber(ARGV[1])
 local window = tonumber(ARGV[2])
 local limit  = tonumber(ARGV[3])
+local member = ARGV[4]
 local cutoff = now - window
 
 redis.call('ZREMRANGEBYSCORE', key, '-inf', cutoff)
 local count = redis.call('ZCARD', key)
 if count < limit then
-    redis.call('ZADD', key, now, now .. math.random())
+    redis.call('ZADD', key, now, member)
     redis.call('EXPIRE', key, window)
     return 1
 else
@@ -90,13 +92,16 @@ def _redis_is_allowed(
     r: redis.Redis, key: str, max_requests: int, window: int
 ) -> bool:
     try:
+        now = time.time()
+        member = f"{now}:{uuid.uuid4().hex}"
         result = r.eval(
             _RATE_LIMIT_SCRIPT,
             1,
             key,
-            time.time(),
+            now,
             window,
             max_requests,
+            member,
         )
         return bool(result)
     except Exception as exc:
