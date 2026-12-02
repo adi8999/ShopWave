@@ -24,6 +24,24 @@ class TestPasswordStrengthAndEnumeration:
         assert r2.status_code == 200
         assert r1.json() == r2.json()
 
+    def test_login_case_insensitive_for_legacy_mixed_case_email(self, client, db_session):
+        from app.auth import hash_password
+
+        legacy = models.User(
+            name="Legacy",
+            email="LegacyUser@Example.COM",
+            hashed_password=hash_password("Password123!"),
+        )
+        db_session.add(legacy)
+        db_session.commit()
+
+        resp = client.post(
+            "/api/auth/login",
+            json={"email": "legacyuser@example.com", "password": "Password123!"},
+        )
+        assert resp.status_code == 200
+        assert resp.json()["access_token"]
+
 
 class TestRefreshAndLogoutAll:
     def test_refresh_token_rotates_and_old_is_revoked(self, client, user):

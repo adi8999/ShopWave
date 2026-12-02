@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { Mail, Lock, Zap, Eye, EyeOff } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
+import { formatApiError } from '../api/client'
 import toast from 'react-hot-toast'
 import './Auth.css'
 
@@ -14,16 +15,20 @@ export default function Login() {
   const [form, setForm] = useState({ email: '', password: '' })
   const [loading, setLoading] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
+  const [errorMsg, setErrorMsg] = useState('')
 
   const handleSubmit = async (e) => {
     e.preventDefault()
+    setErrorMsg('')
     setLoading(true)
     try {
-      await login(form.email, form.password)
+      await login(form.email.trim(), form.password)
       toast.success('Welcome back! 👋')
       navigate(from, { replace: true })
     } catch (err) {
-      toast.error(err.response?.data?.detail || 'Login failed')
+      const msg = formatApiError(err, 'Login failed')
+      setErrorMsg(msg)
+      toast.error(msg)
     } finally {
       setLoading(false)
     }
@@ -42,6 +47,12 @@ export default function Login() {
             <h1 className="auth-title">Welcome back</h1>
             <p className="auth-subtitle">Sign in to your account to continue shopping</p>
           </div>
+
+          {errorMsg && (
+            <div role="alert" style={{ color: '#ef4444', marginBottom: 14, fontSize: 13 }}>
+              {errorMsg}
+            </div>
+          )}
 
           <form onSubmit={handleSubmit} className="auth-form">
             <div className="form-group">

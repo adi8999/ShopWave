@@ -16,6 +16,9 @@ export function AuthProvider({ children }) {
   const login = useCallback(async (email, password) => {
     const { data } = await client.post('/auth/login', { email, password })
     localStorage.setItem('sw_token', data.access_token)
+    if (data.refresh_token) {
+      localStorage.setItem('sw_refresh_token', data.refresh_token)
+    }
     localStorage.setItem('sw_user', JSON.stringify(data.user))
     setUser(data.user)
     return data.user
@@ -24,13 +27,21 @@ export function AuthProvider({ children }) {
   const signup = useCallback(async (name, email, password) => {
     const { data } = await client.post('/auth/signup', { name, email, password })
     localStorage.setItem('sw_token', data.access_token)
+    if (data.refresh_token) {
+      localStorage.setItem('sw_refresh_token', data.refresh_token)
+    }
     localStorage.setItem('sw_user', JSON.stringify(data.user))
     setUser(data.user)
     return data.user
   }, [])
 
   const logout = useCallback(() => {
+    const refreshToken = localStorage.getItem('sw_refresh_token')
+    if (refreshToken) {
+      client.post('/auth/logout', { refresh_token: refreshToken }).catch(() => {})
+    }
     localStorage.removeItem('sw_token')
+    localStorage.removeItem('sw_refresh_token')
     localStorage.removeItem('sw_user')
     setUser(null)
   }, [])

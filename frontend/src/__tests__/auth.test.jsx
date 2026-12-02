@@ -8,14 +8,22 @@ import ProtectedRoute from '../components/ProtectedRoute'
 import Login from '../pages/Login'
 import Register from '../pages/Register'
 
-vi.mock('../api/client', () => ({
-  default: {
-    get: vi.fn(),
-    post: vi.fn(),
-    put: vi.fn(),
-    delete: vi.fn(),
-  },
-}))
+vi.mock('../api/client', async () => {
+  return {
+    formatApiError: (err, fallback = 'Request failed') => {
+      const detail = err?.response?.data?.detail
+      if (typeof detail === 'string' && detail.trim()) return detail
+      if (!err?.response) return 'Cannot reach the server. Please verify the backend API is running.'
+      return fallback
+    },
+    default: {
+      get: vi.fn(),
+      post: vi.fn(),
+      put: vi.fn(),
+      delete: vi.fn(),
+    },
+  }
+})
 
 vi.mock('react-hot-toast', () => ({
   default: {
@@ -104,18 +112,25 @@ describe('Auth Pages & ProtectedRoute', () => {
 
     fireEvent.change(screen.getByPlaceholderText('John Doe'), { target: { value: 'Alice' } })
     fireEvent.change(screen.getByPlaceholderText('you@example.com'), { target: { value: 'a@test.com' } })
-    fireEvent.change(screen.getByPlaceholderText('At least 8 characters'), { target: { value: 'Password123!' } })
+    fireEvent.change(screen.getByPlaceholderText('8+ chars, upper, lower & number'), { target: { value: 'Password123!' } })
     fireEvent.change(screen.getByPlaceholderText('Repeat your password'), { target: { value: 'Mismatch123!' } })
     fireEvent.click(screen.getByRole('button', { name: /create account/i }))
 
     expect(toast.error).toHaveBeenCalledWith('Passwords do not match')
     expect(client.post).not.toHaveBeenCalled()
 
-    fireEvent.change(screen.getByPlaceholderText('At least 8 characters'), { target: { value: 'short' } })
+    fireEvent.change(screen.getByPlaceholderText('8+ chars, upper, lower & number'), { target: { value: 'short' } })
     fireEvent.change(screen.getByPlaceholderText('Repeat your password'), { target: { value: 'short' } })
     fireEvent.click(screen.getByRole('button', { name: /create account/i }))
 
     expect(toast.error).toHaveBeenCalledWith('Password must be at least 8 characters')
+    expect(client.post).not.toHaveBeenCalled()
+
+    fireEvent.change(screen.getByPlaceholderText('8+ chars, upper, lower & number'), { target: { value: 'alllowercase1' } })
+    fireEvent.change(screen.getByPlaceholderText('Repeat your password'), { target: { value: 'alllowercase1' } })
+    fireEvent.click(screen.getByRole('button', { name: /create account/i }))
+
+    expect(toast.error).toHaveBeenCalledWith('Password must include uppercase, lowercase, and a number')
     expect(client.post).not.toHaveBeenCalled()
   })
 

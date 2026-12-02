@@ -3,6 +3,7 @@ import secrets
 from datetime import datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app import models, schemas
@@ -61,13 +62,17 @@ def signup(
 ):
     validate_password_strength(user_data.password)
 
-    existing = db.query(models.User).filter(models.User.email == user_data.email.lower()).first()
+    existing = (
+        db.query(models.User)
+        .filter(func.lower(models.User.email) == user_data.email.strip().lower())
+        .first()
+    )
     if existing:
         raise HTTPException(status_code=400, detail="Unable to complete registration with that email")
 
     user = models.User(
         name=user_data.name.strip(),
-        email=user_data.email.lower(),
+        email=user_data.email.strip().lower(),
         hashed_password=hash_password(user_data.password),
         is_verified=False,
     )
@@ -101,7 +106,11 @@ def login(
     db: Session = Depends(get_db),
     _rl: None = Depends(auth_limiter),
 ):
-    user = db.query(models.User).filter(models.User.email == credentials.email.lower()).first()
+    user = (
+        db.query(models.User)
+        .filter(func.lower(models.User.email) == credentials.email.strip().lower())
+        .first()
+    )
     if not user or not verify_password(credentials.password, user.hashed_password):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -218,7 +227,11 @@ def resend_verification(
     _rl: None = Depends(auth_limiter),
 ):
     """Re-send email verification link without leaking whether the email exists."""
-    user = db.query(models.User).filter(models.User.email == payload.email.lower()).first()
+    user = (
+        db.query(models.User)
+        .filter(func.lower(models.User.email) == payload.email.strip().lower())
+        .first()
+    )
     if user and not user.is_verified:
         raw, record = _issue_verification_token(user.id, "verify_email", db, hours=24)
         try:
@@ -238,7 +251,11 @@ def forgot_password(
     _rl: None = Depends(auth_limiter),
 ):
     """Always returns 200 with a generic message to prevent account enumeration."""
-    user = db.query(models.User).filter(models.User.email == payload.email.lower()).first()
+    user = (
+        db.query(models.User)
+        .filter(func.lower(models.User.email) == payload.email.strip().lower())
+        .first()
+    )
     if user:
         raw, record = _issue_verification_token(user.id, "reset_password", db, hours=1)
         try:
