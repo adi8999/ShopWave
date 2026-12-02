@@ -33,6 +33,7 @@ export default function Products() {
   const [total, setTotal]         = useState(0)
   const [totalPages, setTotalPages] = useState(1)
   const [loading, setLoading]     = useState(true)
+  const [error, setError]         = useState(null)
   const [filtersOpen, setFiltersOpen] = useState(false)
 
   const LIMIT = 12
@@ -50,12 +51,15 @@ export default function Products() {
 
   // Fetch categories once
   useEffect(() => {
-    client.get('/products/categories').then((res) => setCategories(res.data))
+    client.get('/products/categories')
+      .then((res) => setCategories(Array.isArray(res.data) ? res.data : []))
+      .catch(() => setCategories([]))
   }, [])
 
   // Fetch products whenever filters change
   const fetchProducts = useCallback(async () => {
     setLoading(true)
+    setError(null)
     try {
       const params = {
         page,
@@ -68,11 +72,17 @@ export default function Products() {
       if (priceRange.max != null) params.max_price = priceRange.max
 
       const res = await client.get('/products', { params })
-      setProducts(res.data.items)
-      setTotal(res.data.total)
-      setTotalPages(res.data.pages)
+      const data = res.data
+      const list = Array.isArray(data) ? data : (data?.items || [])
+      setProducts(list)
+      setTotal(typeof data?.total === 'number' ? data.total : list.length)
+      setTotalPages(typeof data?.pages === 'number' ? data.pages : 1)
     } catch (err) {
       console.error(err)
+      setError(err.response?.data?.detail || 'Failed to load products. Please try again.')
+      setProducts([])
+      setTotal(0)
+      setTotalPages(1)
     } finally {
       setLoading(false)
     }
@@ -178,6 +188,11 @@ export default function Products() {
               {Array.from({ length: LIMIT }).map((_, i) => (
                 <div key={i} className="product-skeleton" />
               ))}
+            </div>
+          ) : error ? (
+            <div className="products-empty">
+              <p>{error}</p>
+              <button className="btn-primary" onClick={fetchProducts}>Retry</button>
             </div>
           ) : products.length === 0 ? (
             <div className="products-empty">

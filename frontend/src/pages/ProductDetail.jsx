@@ -22,7 +22,10 @@ export default function ProductDetail() {
       .finally(() => setLoading(false))
   }, [id])
 
-  const renderStars = (rating) => '★'.repeat(Math.floor(rating)) + '☆'.repeat(5 - Math.floor(rating))
+  const renderStars = (rating) => {
+    const r = Math.min(5, Math.max(0, Number(rating) || 0))
+    return '★'.repeat(Math.floor(r)) + '☆'.repeat(5 - Math.floor(r))
+  }
 
   const handleAddToCart = async () => {
     setAdding(true)

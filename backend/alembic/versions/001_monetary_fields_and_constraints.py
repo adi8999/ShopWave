@@ -145,28 +145,15 @@ def _upgrade_sqlite(bind, existing_tables: set[str]) -> None:
         )
     """)
     if has_orders:
-        if has_discount and has_updated_at:
-            op.execute("INSERT INTO orders_new SELECT * FROM orders")
-        elif has_discount:
-            op.execute(
-                "INSERT INTO orders_new "
-                "(id,user_id,total_amount,discount_amount,coupon_code,status,payment_status,"
-                "stripe_payment_intent_id,shipping_name,shipping_address,shipping_city,"
-                "shipping_zip,created_at) "
-                "SELECT id,user_id,total_amount,discount_amount,coupon_code,status,payment_status,"
-                "stripe_payment_intent_id,shipping_name,shipping_address,shipping_city,"
-                "shipping_zip,created_at FROM orders"
-            )
-        else:
-            op.execute(
-                "INSERT INTO orders_new "
-                "(id,user_id,total_amount,coupon_code,status,payment_status,"
-                "stripe_payment_intent_id,shipping_name,shipping_address,shipping_city,"
-                "shipping_zip,created_at) "
-                "SELECT id,user_id,total_amount,coupon_code,status,payment_status,"
-                "stripe_payment_intent_id,shipping_name,shipping_address,shipping_city,"
-                "shipping_zip,created_at FROM orders"
-            )
+        new_order_cols = [
+            "id", "user_id", "total_amount", "discount_amount", "coupon_code",
+            "status", "payment_status", "stripe_payment_intent_id",
+            "shipping_name", "shipping_address", "shipping_city", "shipping_zip",
+            "created_at", "updated_at",
+        ]
+        common = [c for c in new_order_cols if c in order_cols]
+        cols_csv = ",".join(common)
+        op.execute(f"INSERT INTO orders_new ({cols_csv}) SELECT {cols_csv} FROM orders")
         op.execute("DROP TABLE orders")
     op.execute("ALTER TABLE orders_new RENAME TO orders")
     op.create_index("ix_orders_id", "orders", ["id"])

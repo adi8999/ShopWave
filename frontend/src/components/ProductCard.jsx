@@ -7,8 +7,9 @@ export default function ProductCard({ product }) {
   const { addToCart } = useCart()
 
   const renderStars = (rating) => {
-    const full = Math.floor(rating)
-    const half = rating % 1 >= 0.5
+    const r = Math.min(5, Math.max(0, Number(rating) || 0))
+    const full = Math.floor(r)
+    const half = r % 1 >= 0.5
     let stars = '★'.repeat(full)
     if (half) stars += '½'
     stars += '☆'.repeat(5 - full - (half ? 1 : 0))
@@ -46,7 +47,7 @@ export default function ProductCard({ product }) {
 
         <div className="product-card-rating">
           <span className="stars">{renderStars(product.rating)}</span>
-          <span className="product-card-review-count">({product.review_count.toLocaleString()})</span>
+          <span className="product-card-review-count">({(product.review_count || 0).toLocaleString()})</span>
         </div>
 
         <div className="product-card-footer">
