@@ -22,7 +22,10 @@ export default function ProductDetail() {
       .finally(() => setLoading(false))
   }, [id])
 
-  const renderStars = (rating) => '★'.repeat(Math.floor(rating)) + '☆'.repeat(5 - Math.floor(rating))
+  const renderStars = (rating) => {
+    const r = Math.min(5, Math.max(0, Number(rating) || 0))
+    return '★'.repeat(Math.floor(r)) + '☆'.repeat(5 - Math.floor(r))
+  }
 
   const handleAddToCart = async () => {
     setAdding(true)
@@ -70,7 +73,7 @@ export default function ProductDetail() {
               <span className="rating-count">({product.review_count.toLocaleString()} reviews)</span>
             </div>
 
-            <div className="product-detail-price">${product.price.toFixed(2)}</div>
+            <div className="product-detail-price">${Number(product.price).toFixed(2)}</div>
 
             <p className="product-detail-desc">{product.description}</p>
 

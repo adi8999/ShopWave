@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Mail, Lock, User, Zap, Eye, EyeOff } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
+import { formatApiError } from '../api/client'
 import toast from 'react-hot-toast'
 import './Auth.css'
 
@@ -12,24 +13,38 @@ export default function Register() {
   const [form, setForm] = useState({ name: '', email: '', password: '', confirm: '' })
   const [loading, setLoading] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
+  const [errorMsg, setErrorMsg] = useState('')
 
   const handleSubmit = async (e) => {
     e.preventDefault()
+    setErrorMsg('')
     if (form.password !== form.confirm) {
-      toast.error('Passwords do not match')
+      const msg = 'Passwords do not match'
+      setErrorMsg(msg)
+      toast.error(msg)
       return
     }
     if (form.password.length < 8) {
-      toast.error('Password must be at least 8 characters')
+      const msg = 'Password must be at least 8 characters'
+      setErrorMsg(msg)
+      toast.error(msg)
+      return
+    }
+    if (!/[A-Z]/.test(form.password) || !/[a-z]/.test(form.password) || !/\d/.test(form.password)) {
+      const msg = 'Password must include uppercase, lowercase, and a number'
+      setErrorMsg(msg)
+      toast.error(msg)
       return
     }
     setLoading(true)
     try {
-      await signup(form.name, form.email, form.password)
+      await signup(form.name.trim(), form.email.trim(), form.password)
       toast.success('Account created! Welcome to ShopWave 🎉')
       navigate('/')
     } catch (err) {
-      toast.error(err.response?.data?.detail || 'Signup failed')
+      const msg = formatApiError(err, 'Signup failed')
+      setErrorMsg(msg)
+      toast.error(msg)
     } finally {
       setLoading(false)
     }
@@ -48,6 +63,12 @@ export default function Register() {
             <h1 className="auth-title">Create account</h1>
             <p className="auth-subtitle">Join ShopWave and start shopping today</p>
           </div>
+
+          {errorMsg && (
+            <div role="alert" style={{ color: '#ef4444', marginBottom: 14, fontSize: 13 }}>
+              {errorMsg}
+            </div>
+          )}
 
           <form onSubmit={handleSubmit} className="auth-form">
             <div className="form-group">
@@ -91,7 +112,7 @@ export default function Register() {
                   className="form-input input-with-icon input-with-icon-right"
                   id="register-password"
                   type={showPassword ? 'text' : 'password'}
-                  placeholder="At least 8 characters"
+                  placeholder="8+ chars, upper, lower & number"
                   value={form.password}
                   onChange={(e) => setForm({ ...form, password: e.target.value })}
                   required

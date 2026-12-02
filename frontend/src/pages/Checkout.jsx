@@ -8,12 +8,12 @@ import { useCart } from '../context/CartContext'
 import toast from 'react-hot-toast'
 import './Checkout.css'
 
-// Initialize Stripe instance (loads dynamically or uses sandbox)
-const stripePromise = loadStripe(
+// Initialize Stripe instance when a publishable key is configured
+const stripeKey =
   import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY ||
   import.meta.env.VITE_STRIPE_PUBLIC_KEY ||
-  'pk_test_placeholder_key'
-)
+  ''
+const stripePromise = stripeKey ? loadStripe(stripeKey) : null
 
 
 function CheckoutFormContent({ items, totalPrice, clearCart, shipping, tax, orderTotal }) {
@@ -202,7 +202,7 @@ function CheckoutFormContent({ items, totalPrice, clearCart, shipping, tax, orde
                   <p className="checkout-item-qty">×{item.quantity}</p>
                 </div>
                 <span className="checkout-item-price">
-                  ${(item.product?.price * item.quantity).toFixed(2)}
+                  ${(Number(item.product?.price) * item.quantity).toFixed(2)}
                 </span>
               </div>
             ))}
