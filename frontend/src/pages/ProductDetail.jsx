@@ -29,7 +29,7 @@ export default function ProductDetail() {
 
   const handleAddToCart = async () => {
     setAdding(true)
-    await addToCart(product.id, quantity)
+    await addToCart(product.id, quantity, product)
     setAdding(false)
   }
 

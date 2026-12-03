@@ -73,13 +73,19 @@ export default function Products() {
 
       const res = await client.get('/products', { params })
       const data = res.data
-      const list = Array.isArray(data) ? data : (data?.items || [])
+      if (typeof data === 'string') {
+        throw new Error('API returned HTML instead of JSON. Ensure the backend API is deployed and /api routing or VITE_API_URL is configured.')
+      }
+      const list = Array.isArray(data) ? data : (Array.isArray(data?.items) ? data.items : null)
+      if (!list) {
+        throw new Error('Unexpected response format from /api/products.')
+      }
       setProducts(list)
       setTotal(typeof data?.total === 'number' ? data.total : list.length)
       setTotalPages(typeof data?.pages === 'number' ? data.pages : 1)
     } catch (err) {
       console.error(err)
-      setError(err.response?.data?.detail || 'Failed to load products. Please try again.')
+      setError(err.response?.data?.detail || err.message || 'Failed to load products. Please try again.')
       setProducts([])
       setTotal(0)
       setTotalPages(1)

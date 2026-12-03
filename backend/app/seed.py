@@ -3,6 +3,7 @@ Seed script — populates the database with a diverse product catalog.
 Usage: python -m app.seed
        python -m app.seed --force   (clears existing products first)
 """
+from decimal import Decimal
 import os
 import sys
 from sqlalchemy.exc import IntegrityError
@@ -270,7 +271,11 @@ def seed(force: bool = False):
 
             try:
                 for p in PRODUCTS:
-                    product = models.Product(**p)
+                    data = dict(p)
+                    data["price"] = Decimal(str(data["price"]))
+                    data["rating"] = Decimal(str(data.get("rating", "4.00")))
+                    data.setdefault("is_active", True)
+                    product = models.Product(**data)
                     db.add(product)
                 db.commit()
                 print(f"✅ Seeded {len(PRODUCTS)} products successfully.")

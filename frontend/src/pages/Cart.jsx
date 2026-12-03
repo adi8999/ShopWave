@@ -8,21 +8,6 @@ export default function Cart() {
   const { items, loading, updateQuantity, removeItem, totalPrice } = useCart()
   const { isLoggedIn } = useAuth()
 
-  if (!isLoggedIn) {
-    return (
-      <div className="container page page-fade">
-        <div className="empty-state">
-          <ShoppingBag size={64} style={{ margin: '0 auto 16px', color: 'var(--text-muted)' }} />
-          <h3>Your cart awaits</h3>
-          <p>Sign in to save items and check out</p>
-          <Link to="/login" className="btn btn-primary" style={{ marginTop: 20 }}>
-            Log In to Shop
-          </Link>
-        </div>
-      </div>
-    )
-  }
-
   if (loading) return <div className="loading-spinner page"><div className="spinner" /></div>
 
   if (items.length === 0) {
@@ -31,7 +16,7 @@ export default function Cart() {
         <div className="empty-state">
           <ShoppingBag size={64} style={{ margin: '0 auto 16px', color: 'var(--text-muted)' }} />
           <h3>Your cart is empty</h3>
-          <p>Looks like you haven't added anything yet</p>
+          <p>{isLoggedIn ? "Looks like you haven't added anything yet" : 'Browse products to add items or sign in to sync your cart'}</p>
           <Link to="/products" className="btn btn-primary" style={{ marginTop: 20 }}>
             Browse Products
           </Link>
@@ -130,8 +115,13 @@ export default function Cart() {
               </div>
             </div>
 
-            <Link to="/checkout" className="btn btn-primary btn-lg btn-full" id="checkout-btn">
-              Proceed to Checkout <ArrowRight size={18} />
+            <Link
+              to={isLoggedIn ? '/checkout' : '/login'}
+              state={isLoggedIn ? undefined : { from: { pathname: '/checkout' } }}
+              className="btn btn-primary btn-lg btn-full"
+              id="checkout-btn"
+            >
+              {isLoggedIn ? 'Proceed to Checkout' : 'Sign In to Checkout'} <ArrowRight size={18} />
             </Link>
             <Link to="/products" className="btn btn-secondary btn-full" style={{ marginTop: 8 }}>
               Continue Shopping

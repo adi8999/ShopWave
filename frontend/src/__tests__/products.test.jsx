@@ -92,4 +92,25 @@ describe('Products Page', () => {
       expect(screen.getByRole('button', { name: /retry/i })).toBeInTheDocument()
     })
   })
+
+  it('shows a clear API routing error if /api/products returns HTML instead of JSON', async () => {
+    client.get.mockImplementation((url) => {
+      if (url === '/products/categories') return Promise.resolve({ data: '<!doctype html><html></html>' })
+      return Promise.resolve({ data: '<!doctype html><html></html>' })
+    })
+
+    render(
+      <MemoryRouter>
+        <AuthProvider>
+          <CartProvider>
+            <Products />
+          </CartProvider>
+        </AuthProvider>
+      </MemoryRouter>
+    )
+
+    await waitFor(() => {
+      expect(screen.getByText(/API returned HTML instead of JSON/i)).toBeInTheDocument()
+    })
+  })
 })

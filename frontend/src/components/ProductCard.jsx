@@ -19,7 +19,7 @@ export default function ProductCard({ product }) {
   const handleAddToCart = async (e) => {
     e.preventDefault()
     e.stopPropagation()
-    await addToCart(product.id)
+    await addToCart(product.id, 1, product)
   }
 
   return (

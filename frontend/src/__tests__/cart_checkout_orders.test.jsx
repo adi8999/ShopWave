@@ -165,4 +165,46 @@ describe('Cart, Checkout, and Orders Flows', () => {
       expect(screen.getByText(/Alice — 123 Main St/)).toBeInTheDocument()
     })
   })
+
+  it('persists guest cart items in localStorage and supports quantity update and removal', async () => {
+    localStorage.clear()
+    localStorage.setItem(
+      'sw_guest_cart',
+      JSON.stringify([
+        {
+          id: 'guest-1',
+          product_id: 1,
+          quantity: 1,
+          product: { id: 1, name: 'Guest Lamp', category: 'Home', price: '40.00', image_url: '' },
+        },
+      ])
+    )
+
+    render(
+      <MemoryRouter initialEntries={['/cart']}>
+        <AuthProvider>
+          <CartProvider>
+            <Cart />
+          </CartProvider>
+        </AuthProvider>
+      </MemoryRouter>
+    )
+
+    await waitFor(() => {
+      expect(screen.getByText('Guest Lamp')).toBeInTheDocument()
+      expect(screen.getByText('Sign In to Checkout')).toBeInTheDocument()
+    })
+
+    fireEvent.click(document.getElementById('increase-qty-guest-1'))
+    await waitFor(() => {
+      expect(screen.getByText('FREE')).toBeInTheDocument() // $80 >= $50 free shipping
+    })
+    const saved = JSON.parse(localStorage.getItem('sw_guest_cart'))
+    expect(saved[0].quantity).toBe(2)
+
+    fireEvent.click(document.getElementById('remove-item-guest-1'))
+    await waitFor(() => {
+      expect(screen.getByText('Your cart is empty')).toBeInTheDocument()
+    })
+  })
 })
