@@ -1,0 +1,17 @@
+# Exclude local dev virtualenvs, tests, databases, and scratch dirs from Vercel bundles
+backend/venv
+backend/.venv
+backend/tests
+backend/.pytest_cache
+backend/__pycache__
+backend/*.db
+backend/*.db-journal
+backend/.coverage
+backend/.env
+frontend/.env
+frontend/e2e
+frontend/test-results
+frontend/playwright-report
+deploy
+.github
+ShopWave 3
