@@ -64,15 +64,33 @@ class MfaVerifyRequest(BaseModel):
     code: str
 
 
-# ─── Products ────────────────────────────────────────────────────────────────
+# ─── Categories & Products ───────────────────────────────────────────────────
+
+class CategoryOut(BaseModel):
+    id: int
+    name: str
+    slug: str
+    image_url: Optional[str] = None
+    description: Optional[str] = None
+    product_count: Optional[int] = None
+
+    model_config = {"from_attributes": True}
+
 
 class ProductOut(BaseModel):
     id: int
     name: str
+    slug: Optional[str] = None
     description: Optional[str]
     price: Decimal
+    discount_price: Optional[Decimal] = None
     category: str
+    category_id: Optional[int] = None
+    subcategory: Optional[str] = None
+    brand: Optional[str] = None
     image_url: Optional[str]
+    images: Optional[List[str]] = None
+    tags: Optional[List[str]] = None
     stock: int
     low_stock_threshold: int = 5
     is_active: bool = True
@@ -142,10 +160,17 @@ class WishlistItemOut(BaseModel):
 
 class ProductCreate(BaseModel):
     name: str
+    slug: Optional[str] = None
     description: Optional[str] = None
     price: Decimal
+    discount_price: Optional[Decimal] = None
     category: str
+    category_id: Optional[int] = None
+    subcategory: Optional[str] = None
+    brand: Optional[str] = None
     image_url: Optional[str] = None
+    images: Optional[List[str]] = None
+    tags: Optional[List[str]] = None
     stock: int = 0
     rating: Decimal = Decimal("4.00")
     review_count: int = 0
@@ -167,10 +192,17 @@ class ProductCreate(BaseModel):
 
 class ProductUpdate(BaseModel):
     name: Optional[str] = None
+    slug: Optional[str] = None
     description: Optional[str] = None
     price: Optional[Decimal] = None
+    discount_price: Optional[Decimal] = None
     category: Optional[str] = None
+    category_id: Optional[int] = None
+    subcategory: Optional[str] = None
+    brand: Optional[str] = None
     image_url: Optional[str] = None
+    images: Optional[List[str]] = None
+    tags: Optional[List[str]] = None
     stock: Optional[int] = None
     rating: Optional[Decimal] = None
     review_count: Optional[int] = None

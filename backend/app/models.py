@@ -33,6 +33,7 @@ from sqlalchemy import (
     UniqueConstraint,
     Numeric,
     Index,
+    JSON,
 )
 from sqlalchemy.orm import relationship
 
@@ -114,18 +115,38 @@ class AuditLog(Base):
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
 
 
-# ─── Products ─────────────────────────────────────────────────────────────────
+# ─── Categories & Products ────────────────────────────────────────────────────
+
+class Category(Base):
+    __tablename__ = "categories"
+
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String(100), unique=True, nullable=False)
+    slug = Column(String(120), unique=True, index=True, nullable=False)
+    image_url = Column(String(500), nullable=True)
+    description = Column(Text, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+
+    products = relationship("Product", back_populates="category_rel")
+
 
 class Product(Base):
     __tablename__ = "products"
 
     id = Column(Integer, primary_key=True, index=True)
     name = Column(String(255), nullable=False)
+    slug = Column(String(255), unique=True, index=True, nullable=True)
     description = Column(Text)
-    # NUMERIC(12,2) → stores exact cents; never Float
+    # NUMERIC(12,2) → stores exact money values; never Float
     price = Column(Numeric(12, 2), nullable=False)
+    discount_price = Column(Numeric(12, 2), nullable=True)
     category = Column(String(100), nullable=False, index=True)
+    category_id = Column(Integer, ForeignKey("categories.id"), nullable=True, index=True)
+    subcategory = Column(String(100), nullable=True, index=True)
+    brand = Column(String(100), nullable=True, index=True)
     image_url = Column(String(500))
+    images = Column(JSON, nullable=True)
+    tags = Column(JSON, nullable=True)
     stock = Column(Integer, default=0, nullable=False)
     low_stock_threshold = Column(Integer, default=5, nullable=False)
     is_active = Column(Boolean, default=True, nullable=False, index=True)
@@ -138,6 +159,7 @@ class Product(Base):
         CheckConstraint("stock >= 0", name="ck_product_stock_nonneg"),
     )
 
+    category_rel = relationship("Category", back_populates="products")
     cart_items = relationship("CartItem", back_populates="product")
     order_items = relationship("OrderItem", back_populates="product")
     variants = relationship("ProductVariant", back_populates="product", cascade="all, delete-orphan")

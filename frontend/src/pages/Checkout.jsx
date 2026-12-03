@@ -5,6 +5,7 @@ import { loadStripe } from '@stripe/stripe-js'
 import { Elements, CardElement, useStripe, useElements } from '@stripe/react-stripe-js'
 import client from '../api/client'
 import { useCart } from '../context/CartContext'
+import { formatPrice, getEffectivePrice } from '../utils/currency'
 import toast from 'react-hot-toast'
 import './Checkout.css'
 
@@ -202,7 +203,7 @@ function CheckoutFormContent({ items, totalPrice, clearCart, shipping, tax, orde
                   <p className="checkout-item-qty">×{item.quantity}</p>
                 </div>
                 <span className="checkout-item-price">
-                  ${(Number(item.product?.price) * item.quantity).toFixed(2)}
+                  {formatPrice(getEffectivePrice(item.product) * item.quantity)}
                 </span>
               </div>
             ))}
@@ -211,20 +212,20 @@ function CheckoutFormContent({ items, totalPrice, clearCart, shipping, tax, orde
           <div className="divider" />
           <div className="cart-summary-rows">
             <div className="cart-summary-row">
-              <span>Subtotal</span><span>${totalPrice.toFixed(2)}</span>
+              <span>Subtotal</span><span>{formatPrice(totalPrice)}</span>
             </div>
             <div className="cart-summary-row">
               <span>Shipping</span>
               <span style={{ color: shipping === 0 ? 'var(--success)' : undefined }}>
-                {shipping === 0 ? 'FREE' : `$${shipping.toFixed(2)}`}
+                {shipping === 0 ? 'FREE' : formatPrice(shipping)}
               </span>
             </div>
             <div className="cart-summary-row">
-              <span>Tax</span><span>${tax.toFixed(2)}</span>
+              <span>Tax</span><span>{formatPrice(tax)}</span>
             </div>
             <div className="divider" style={{ margin: '8px 0' }} />
             <div className="cart-summary-row total">
-              <span>Total</span><span>${orderTotal.toFixed(2)}</span>
+              <span>Total</span><span>{formatPrice(orderTotal)}</span>
             </div>
           </div>
 
@@ -236,7 +237,7 @@ function CheckoutFormContent({ items, totalPrice, clearCart, shipping, tax, orde
             style={{ marginTop: 20 }}
           >
             <CheckCircle size={18} />
-            {loading ? 'Processing Payment...' : `Pay & Place Order — $${orderTotal.toFixed(2)}`}
+            {loading ? 'Processing Payment...' : `Pay & Place Order — ${formatPrice(orderTotal)}`}
           </button>
         </div>
       </div>
@@ -247,7 +248,7 @@ function CheckoutFormContent({ items, totalPrice, clearCart, shipping, tax, orde
 export default function Checkout() {
   const { items, totalPrice, clearCart } = useCart()
 
-  const shipping = totalPrice >= 50 ? 0 : 9.99
+  const shipping = totalPrice >= 999 ? 0 : 99
   const tax = totalPrice * 0.08
   const orderTotal = totalPrice + shipping + tax
 

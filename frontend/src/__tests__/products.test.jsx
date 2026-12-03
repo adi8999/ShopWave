@@ -64,7 +64,7 @@ describe('Products Page', () => {
 
     await waitFor(() => {
       expect(screen.getByText('Pro Studio Headphones')).toBeInTheDocument()
-      expect(screen.getByText('$129.99')).toBeInTheDocument()
+      expect(screen.getByText('₹129.99')).toBeInTheDocument()
       expect(screen.getByText('1 product found')).toBeInTheDocument()
     })
   })
@@ -90,6 +90,27 @@ describe('Products Page', () => {
     await waitFor(() => {
       expect(screen.getByText('Database error')).toBeInTheDocument()
       expect(screen.getByRole('button', { name: /retry/i })).toBeInTheDocument()
+    })
+  })
+
+  it('shows a clear API routing error if /api/products returns HTML instead of JSON', async () => {
+    client.get.mockImplementation((url) => {
+      if (url === '/products/categories') return Promise.resolve({ data: '<!doctype html><html></html>' })
+      return Promise.resolve({ data: '<!doctype html><html></html>' })
+    })
+
+    render(
+      <MemoryRouter>
+        <AuthProvider>
+          <CartProvider>
+            <Products />
+          </CartProvider>
+        </AuthProvider>
+      </MemoryRouter>
+    )
+
+    await waitFor(() => {
+      expect(screen.getByText(/API returned HTML instead of JSON/i)).toBeInTheDocument()
     })
   })
 })

@@ -13,10 +13,10 @@ const SORT_OPTIONS = [
 
 const PRICE_RANGES = [
   { label: 'All Prices', min: null, max: null },
-  { label: 'Under $25',  min: null, max: 25 },
-  { label: '$25–$100',   min: 25,   max: 100 },
-  { label: '$100–$300',  min: 100,  max: 300 },
-  { label: 'Over $300',  min: 300,  max: null },
+  { label: 'Under ₹1,000', min: null, max: 1000 },
+  { label: '₹1,000–₹3,000', min: 1000, max: 3000 },
+  { label: '₹3,000–₹10,000', min: 3000, max: 10000 },
+  { label: 'Over ₹10,000', min: 10000, max: null },
 ]
 
 export default function Products() {
@@ -73,13 +73,19 @@ export default function Products() {
 
       const res = await client.get('/products', { params })
       const data = res.data
-      const list = Array.isArray(data) ? data : (data?.items || [])
+      if (typeof data === 'string') {
+        throw new Error('API returned HTML instead of JSON. Ensure the backend API is deployed and /api routing or VITE_API_URL is configured.')
+      }
+      const list = Array.isArray(data) ? data : (Array.isArray(data?.items) ? data.items : null)
+      if (!list) {
+        throw new Error('Unexpected response format from /api/products.')
+      }
       setProducts(list)
       setTotal(typeof data?.total === 'number' ? data.total : list.length)
       setTotalPages(typeof data?.pages === 'number' ? data.pages : 1)
     } catch (err) {
       console.error(err)
-      setError(err.response?.data?.detail || 'Failed to load products. Please try again.')
+      setError(err.response?.data?.detail || err.message || 'Failed to load products. Please try again.')
       setProducts([])
       setTotal(0)
       setTotalPages(1)

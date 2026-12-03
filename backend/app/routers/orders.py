@@ -324,6 +324,7 @@ def checkout(
     product_map: dict[int, models.Product] = {p.id: p for p in locked_products}
 
     total = Decimal("0.00")
+    effective_prices: dict[int, Decimal] = {}
     for item in cart_items:
         product = product_map.get(item.product_id)
         if not product:
@@ -338,7 +339,13 @@ def checkout(
                        f"(available: {product.stock}, requested: {item.quantity}). "
                        "Please refresh your cart.",
             )
-        total += product.price * item.quantity
+        unit_price = (
+            product.discount_price
+            if (product.discount_price is not None and product.discount_price > 0 and product.discount_price < product.price)
+            else product.price
+        )
+        effective_prices[item.product_id] = unit_price
+        total += unit_price * item.quantity
 
     existing_order = (
         db.query(models.Order)
@@ -380,7 +387,7 @@ def checkout(
             order_id=order.id,
             product_id=item.product_id,
             quantity=item.quantity,
-            unit_price=product.price,
+            unit_price=effective_prices[item.product_id],
         )
         db.add(order_item)
 

@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
-import { ShoppingCart, Star } from 'lucide-react'
+import { ShoppingCart } from 'lucide-react'
 import { useCart } from '../context/CartContext'
+import { formatPrice, getEffectivePrice, getDiscountPercent } from '../utils/currency'
 import './ProductCard.css'
 
 export default function ProductCard({ product }) {
@@ -19,11 +20,15 @@ export default function ProductCard({ product }) {
   const handleAddToCart = async (e) => {
     e.preventDefault()
     e.stopPropagation()
-    await addToCart(product.id)
+    await addToCart(product.id, 1, product)
   }
 
+  const effectivePrice = getEffectivePrice(product)
+  const discountPct = getDiscountPercent(product)
+  const productHref = `/products/${product.slug || product.id}`
+
   return (
-    <Link to={`/products/${product.id}`} className="product-card" id={`product-card-${product.id}`}>
+    <Link to={productHref} className="product-card" id={`product-card-${product.id}`}>
       <div className="product-card-image-wrap">
         <img
           src={product.image_url}
@@ -33,8 +38,28 @@ export default function ProductCard({ product }) {
         />
         <div className="product-card-overlay">
           <span className="product-card-category badge badge-accent">{product.category}</span>
+          {discountPct > 0 && (
+            <span
+              className="badge"
+              style={{
+                background: 'rgba(16, 217, 126, 0.18)',
+                color: '#10d97e',
+                border: '1px solid rgba(16, 217, 126, 0.35)',
+                fontWeight: 700,
+              }}
+            >
+              {discountPct}% OFF
+            </span>
+          )}
           {product.stock === 0 && (
-            <span className="badge" style={{ background: 'var(--danger-bg)', color: 'var(--danger)', border: '1px solid rgba(239,68,68,0.2)' }}>
+            <span
+              className="badge"
+              style={{
+                background: 'var(--danger-bg)',
+                color: 'var(--danger)',
+                border: '1px solid rgba(239,68,68,0.2)',
+              }}
+            >
               Out of Stock
             </span>
           )}
@@ -42,6 +67,11 @@ export default function ProductCard({ product }) {
       </div>
 
       <div className="product-card-body">
+        {product.brand && (
+          <span style={{ fontSize: 11, textTransform: 'uppercase', letterSpacing: 0.6, color: 'var(--text-muted)', fontWeight: 600 }}>
+            {product.brand}
+          </span>
+        )}
         <h3 className="product-card-name">{product.name}</h3>
         <p className="product-card-desc">{product.description}</p>
 
@@ -51,7 +81,14 @@ export default function ProductCard({ product }) {
         </div>
 
         <div className="product-card-footer">
-          <span className="product-card-price">${Number(product.price).toFixed(2)}</span>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' }}>
+            <span className="product-card-price">{formatPrice(effectivePrice)}</span>
+            {discountPct > 0 && (
+              <span style={{ fontSize: 12, color: 'var(--text-muted)', textDecoration: 'line-through' }}>
+                {formatPrice(product.price)}
+              </span>
+            )}
+          </div>
           <button
             className="btn btn-primary btn-sm product-card-add-btn"
             id={`add-to-cart-${product.id}`}
