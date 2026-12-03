@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
-import { ShoppingCart, User, LogOut, Menu, X, Package, Zap, Shield, Sparkles } from 'lucide-react'
+import { ShoppingCart, LogOut, Menu, X, Package, Zap, Shield, Sparkles, ChevronDown } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useCart } from '../context/CartContext'
+import client from '../api/client'
 import './Navbar.css'
 
 export default function Navbar() {
@@ -12,6 +13,27 @@ export default function Navbar() {
   const location = useLocation()
   const [mobileOpen, setMobileOpen] = useState(false)
   const [userMenuOpen, setUserMenuOpen] = useState(false)
+  const [catMenuOpen, setCatMenuOpen] = useState(false)
+  const [categories, setCategories] = useState([])
+  const catMenuRef = useRef(null)
+
+  useEffect(() => {
+    client.get('/categories')
+      .then(({ data }) => {
+        if (Array.isArray(data)) setCategories(data)
+      })
+      .catch(() => setCategories([]))
+  }, [])
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (catMenuRef.current && !catMenuRef.current.contains(e.target)) {
+        setCatMenuOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside)
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [])
 
   const handleLogout = () => {
     logout()
@@ -36,6 +58,52 @@ export default function Navbar() {
         <div className={`navbar-links ${mobileOpen ? 'open' : ''}`}>
           <Link to="/" className={`nav-link ${isActive('/') ? 'active' : ''}`} onClick={() => setMobileOpen(false)}>Home</Link>
           <Link to="/products" className={`nav-link ${isActive('/products') ? 'active' : ''}`} onClick={() => setMobileOpen(false)}>Products</Link>
+
+          {/* Categories Dropdown */}
+          <div className="nav-cat-dropdown-wrap" ref={catMenuRef} style={{ position: 'relative' }}>
+            <button
+              type="button"
+              className={`nav-link ${location.pathname.startsWith('/category/') ? 'active' : ''}`}
+              id="navbar-categories-btn"
+              onClick={() => setCatMenuOpen((o) => !o)}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 4, background: 'transparent', border: 'none', cursor: 'pointer' }}
+            >
+              <span>Categories</span>
+              <ChevronDown size={14} />
+            </button>
+            {catMenuOpen && (
+              <div
+                className="user-dropdown"
+                style={{ left: 0, right: 'auto', minWidth: 220, zIndex: 120 }}
+              >
+                {categories.length === 0 ? (
+                  <Link
+                    to="/products"
+                    className="user-dropdown-item"
+                    onClick={() => { setCatMenuOpen(false); setMobileOpen(false) }}
+                  >
+                    All Products
+                  </Link>
+                ) : (
+                  categories.map((cat) => (
+                    <Link
+                      key={cat.slug}
+                      to={`/category/${cat.slug}`}
+                      className="user-dropdown-item"
+                      onClick={() => { setCatMenuOpen(false); setMobileOpen(false) }}
+                      style={{ justifyContent: 'space-between' }}
+                    >
+                      <span>{cat.name}</span>
+                      {typeof cat.product_count === 'number' && (
+                        <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{cat.product_count}</span>
+                      )}
+                    </Link>
+                  ))
+                )}
+              </div>
+            )}
+          </div>
+
           <button
             type="button"
             className="nav-link nav-ai-trigger"
@@ -58,10 +126,8 @@ export default function Navbar() {
           )}
         </div>
 
-
         {/* Right actions */}
         <div className="navbar-actions">
-          {/* Cart */}
           <Link to="/cart" className="navbar-cart-btn" id="navbar-cart-btn">
             <ShoppingCart size={20} />
             {totalItems > 0 && (
@@ -69,7 +135,6 @@ export default function Navbar() {
             )}
           </Link>
 
-          {/* User menu */}
           {isLoggedIn ? (
             <div className="user-menu-wrapper">
               <button
@@ -109,7 +174,6 @@ export default function Navbar() {
             </div>
           )}
 
-          {/* Mobile hamburger */}
           <button className="hamburger" onClick={() => setMobileOpen(!mobileOpen)}>
             {mobileOpen ? <X size={22} /> : <Menu size={22} />}
           </button>

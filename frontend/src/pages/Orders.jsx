@@ -3,6 +3,7 @@ import { useSearchParams, Link } from 'react-router-dom'
 import { Package, CheckCircle, Truck, Clock, XCircle, ChevronDown, ChevronUp, Radio } from 'lucide-react'
 import client from '../api/client'
 import { useOrderTracking } from '../hooks/useOrderTracking'
+import { formatPrice } from '../utils/currency'
 import './Orders.css'
 
 const STATUS_CONFIG = {
@@ -47,7 +48,7 @@ function OrderCard({ order, isHighlighted, isExpanded, onToggle, formatDate }) {
           <span className={`badge ${statusCfg.badge}`}>
             {statusCfg.icon} {statusCfg.label}
           </span>
-          <span className="order-total">${Number(order.total_amount).toFixed(2)}</span>
+          <span className="order-total">{formatPrice(order.total_amount)}</span>
           <button className="btn btn-ghost btn-sm">
             {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
           </button>
@@ -74,11 +75,11 @@ function OrderCard({ order, isHighlighted, isExpanded, onToggle, formatDate }) {
                 <div className="order-item-info">
                   <p className="order-item-name">{item.product?.name}</p>
                   <p className="order-item-meta">
-                    ×{item.quantity} &nbsp;·&nbsp; ${Number(item.unit_price).toFixed(2)} each
+                    ×{item.quantity} &nbsp;·&nbsp; {formatPrice(item.unit_price)} each
                   </p>
                 </div>
                 <span className="order-item-subtotal">
-                  ${(item.quantity * Number(item.unit_price)).toFixed(2)}
+                  {formatPrice(item.quantity * Number(item.unit_price))}
                 </span>
               </Link>
             ))}

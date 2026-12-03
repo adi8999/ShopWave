@@ -2,7 +2,11 @@ import { Link } from 'react-router-dom'
 import { Minus, Plus, Trash2, ShoppingBag, ArrowRight } from 'lucide-react'
 import { useCart } from '../context/CartContext'
 import { useAuth } from '../context/AuthContext'
+import { formatPrice, getEffectivePrice } from '../utils/currency'
 import './Cart.css'
+
+const FREE_SHIPPING_THRESHOLD = 999
+const FLAT_SHIPPING_FEE = 99
 
 export default function Cart() {
   const { items, loading, updateQuantity, removeItem, totalPrice } = useCart()
@@ -25,7 +29,7 @@ export default function Cart() {
     )
   }
 
-  const shipping = totalPrice >= 50 ? 0 : 9.99
+  const shipping = totalPrice >= FREE_SHIPPING_THRESHOLD ? 0 : FLAT_SHIPPING_FEE
   const tax = totalPrice * 0.08
   const orderTotal = totalPrice + shipping + tax
 
@@ -37,53 +41,61 @@ export default function Cart() {
         <div className="cart-layout">
           {/* Items */}
           <div className="cart-items">
-            {items.map((item) => (
-              <div key={item.id} className="cart-item" id={`cart-item-${item.id}`}>
-                <Link to={`/products/${item.product.id}`}>
-                  <img
-                    src={item.product.image_url}
-                    alt={item.product.name}
-                    className="cart-item-image"
-                  />
-                </Link>
-                <div className="cart-item-details">
-                  <Link to={`/products/${item.product.id}`} className="cart-item-name">
-                    {item.product.name}
+            {items.map((item) => {
+              const unitPrice = getEffectivePrice(item.product)
+              const productHref = `/products/${item.product?.slug || item.product?.id}`
+              return (
+                <div key={item.id} className="cart-item" id={`cart-item-${item.id}`}>
+                  <Link to={productHref}>
+                    {item.product?.image_url ? (
+                      <img
+                        src={item.product.image_url}
+                        alt={item.product.name}
+                        className="cart-item-image"
+                      />
+                    ) : (
+                      <div className="cart-item-image" style={{ background: 'var(--bg-elevated)' }} />
+                    )}
                   </Link>
-                  <span className="badge badge-accent cart-item-category">{item.product.category}</span>
-                  <div className="cart-item-bottom">
-                    <div className="cart-item-qty-controls">
+                  <div className="cart-item-details">
+                    <Link to={productHref} className="cart-item-name">
+                      {item.product?.name}
+                    </Link>
+                    <span className="badge badge-accent cart-item-category">{item.product?.category}</span>
+                    <div className="cart-item-bottom">
+                      <div className="cart-item-qty-controls">
+                        <button
+                          className="qty-btn-sm"
+                          onClick={() => updateQuantity(item.id, item.quantity - 1)}
+                          id={`decrease-qty-${item.id}`}
+                        >
+                          <Minus size={12} />
+                        </button>
+                        <span className="qty-display">{item.quantity}</span>
+                        <button
+                          className="qty-btn-sm"
+                          onClick={() => updateQuantity(item.id, item.quantity + 1)}
+                          id={`increase-qty-${item.id}`}
+                        >
+                          <Plus size={12} />
+                        </button>
+                      </div>
+                      <span className="cart-item-price">
+                        {formatPrice(unitPrice * item.quantity)}
+                      </span>
                       <button
-                        className="qty-btn-sm"
-                        onClick={() => updateQuantity(item.id, item.quantity - 1)}
-                        id={`decrease-qty-${item.id}`}
+                        className="btn btn-ghost btn-sm remove-btn"
+                        onClick={() => removeItem(item.id)}
+                        id={`remove-item-${item.id}`}
+                        title="Remove item"
                       >
-                        <Minus size={12} />
-                      </button>
-                      <span className="qty-display">{item.quantity}</span>
-                      <button
-                        className="qty-btn-sm"
-                        onClick={() => updateQuantity(item.id, item.quantity + 1)}
-                        id={`increase-qty-${item.id}`}
-                      >
-                        <Plus size={12} />
+                        <Trash2 size={15} />
                       </button>
                     </div>
-                    <span className="cart-item-price">
-                      ${(Number(item.product.price) * item.quantity).toFixed(2)}
-                    </span>
-                    <button
-                      className="btn btn-ghost btn-sm remove-btn"
-                      onClick={() => removeItem(item.id)}
-                      id={`remove-item-${item.id}`}
-                      title="Remove item"
-                    >
-                      <Trash2 size={15} />
-                    </button>
                   </div>
                 </div>
-              </div>
-            ))}
+              )
+            })}
           </div>
 
           {/* Order summary */}
@@ -93,25 +105,27 @@ export default function Cart() {
             <div className="cart-summary-rows">
               <div className="cart-summary-row">
                 <span>Subtotal</span>
-                <span>${totalPrice.toFixed(2)}</span>
+                <span>{formatPrice(totalPrice)}</span>
               </div>
               <div className="cart-summary-row">
                 <span>Shipping</span>
                 <span className={shipping === 0 ? 'free-shipping' : ''}>
-                  {shipping === 0 ? 'FREE' : `$${shipping.toFixed(2)}`}
+                  {shipping === 0 ? 'FREE' : formatPrice(shipping)}
                 </span>
               </div>
               {shipping > 0 && (
-                <p className="free-shipping-hint">Add ${(50 - totalPrice).toFixed(2)} more for free shipping</p>
+                <p className="free-shipping-hint">
+                  Add {formatPrice(FREE_SHIPPING_THRESHOLD - totalPrice)} more for free shipping
+                </p>
               )}
               <div className="cart-summary-row">
                 <span>Tax (8%)</span>
-                <span>${tax.toFixed(2)}</span>
+                <span>{formatPrice(tax)}</span>
               </div>
               <div className="divider" />
               <div className="cart-summary-row total">
                 <span>Total</span>
-                <span>${orderTotal.toFixed(2)}</span>
+                <span>{formatPrice(orderTotal)}</span>
               </div>
             </div>
 

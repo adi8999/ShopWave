@@ -64,7 +64,7 @@ describe('Products Page', () => {
 
     await waitFor(() => {
       expect(screen.getByText('Pro Studio Headphones')).toBeInTheDocument()
-      expect(screen.getByText('$129.99')).toBeInTheDocument()
+      expect(screen.getByText('₹129.99')).toBeInTheDocument()
       expect(screen.getByText('1 product found')).toBeInTheDocument()
     })
   })

@@ -23,6 +23,23 @@ test.describe('ShopWave Customer Journey E2E', () => {
         })
       }
 
+      if (path === '/api/categories') {
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify([
+            {
+              id: 1,
+              name: 'Electronics',
+              slug: 'electronics',
+              image_url: 'https://picsum.photos/seed/cat-electronics/600/400',
+              description: 'Audio & tech',
+              product_count: 1,
+            },
+          ]),
+        })
+      }
+
       if (path === '/api/products/categories') {
         return route.fulfill({ status: 200, contentType: 'application/json', body: '["Electronics"]' })
       }
@@ -133,7 +150,7 @@ test.describe('ShopWave Customer Journey E2E', () => {
 
     // 3. View cart and proceed to checkout
     await page.goto('/cart')
-    await expect(page.getByText('$60.00').first()).toBeVisible()
+    await expect(page.getByText('₹60').first()).toBeVisible()
     await page.click('#checkout-btn')
     await expect(page).toHaveURL(/\/checkout/)
 

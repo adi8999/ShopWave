@@ -14,7 +14,7 @@ from app.observability import (
     MetricsMiddleware,
     get_metrics_snapshot,
 )
-from app.routers import auth, products, cart, orders, admin, payments, chat, coupons, wishlist
+from app.routers import auth, categories, products, cart, orders, admin, payments, chat, coupons, wishlist
 from app.security.rate_limit import is_production
 
 configure_logging()
@@ -99,6 +99,7 @@ app.add_middleware(
 )
 
 app.include_router(auth.router)
+app.include_router(categories.router)
 app.include_router(products.router)
 app.include_router(cart.router)
 app.include_router(orders.router)

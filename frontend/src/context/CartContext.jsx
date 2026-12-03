@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react'
 import client from '../api/client'
 import { useAuth } from './AuthContext'
+import { getEffectivePrice } from '../utils/currency'
 import toast from 'react-hot-toast'
 
 const CartContext = createContext(null)
@@ -150,7 +151,7 @@ export function CartProvider({ children }) {
   }, [isLoggedIn])
 
   const totalItems = items.reduce((sum, i) => sum + Number(i.quantity || 0), 0)
-  const totalPrice = items.reduce((sum, i) => sum + Number(i.product?.price || 0) * Number(i.quantity || 0), 0)
+  const totalPrice = items.reduce((sum, i) => sum + getEffectivePrice(i.product) * Number(i.quantity || 0), 0)
 
   return (
     <CartContext.Provider

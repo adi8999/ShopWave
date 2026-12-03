@@ -13,10 +13,10 @@ const SORT_OPTIONS = [
 
 const PRICE_RANGES = [
   { label: 'All Prices', min: null, max: null },
-  { label: 'Under $25',  min: null, max: 25 },
-  { label: '$25–$100',   min: 25,   max: 100 },
-  { label: '$100–$300',  min: 100,  max: 300 },
-  { label: 'Over $300',  min: 300,  max: null },
+  { label: 'Under ₹1,000', min: null, max: 1000 },
+  { label: '₹1,000–₹3,000', min: 1000, max: 3000 },
+  { label: '₹3,000–₹10,000', min: 3000, max: 10000 },
+  { label: 'Over ₹10,000', min: 10000, max: null },
 ]
 
 export default function Products() {
