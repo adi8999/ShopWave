@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { ArrowRight, ShieldCheck, Truck, RefreshCw, Star } from 'lucide-react'
 import client from '../api/client'
 import ProductCard from '../components/ProductCard'
+import ProductImage from '../components/ProductImage'
 import './Home.css'
 
 const FEATURES = [
@@ -129,11 +130,12 @@ export default function Home() {
                 id={`category-${cat.slug}`}
                 style={{ gap: 14 }}
               >
-                <img
+                <ProductImage
                   src={cat.image_url}
                   alt={cat.name}
-                  loading="lazy"
-                  style={{ width: 56, height: 56, borderRadius: 10, objectFit: 'cover', flexShrink: 0 }}
+                  width={56}
+                  height={56}
+                  wrapperStyle={{ width: 56, height: 56, borderRadius: 10, flexShrink: 0 }}
                 />
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div className="category-name">{cat.name}</div>

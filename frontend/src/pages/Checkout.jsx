@@ -5,6 +5,7 @@ import { loadStripe } from '@stripe/stripe-js'
 import { Elements, CardElement, useStripe, useElements } from '@stripe/react-stripe-js'
 import client from '../api/client'
 import { useCart } from '../context/CartContext'
+import ProductImage from '../components/ProductImage'
 import { formatPrice, getEffectivePrice } from '../utils/currency'
 import toast from 'react-hot-toast'
 import './Checkout.css'
@@ -197,7 +198,14 @@ function CheckoutFormContent({ items, totalPrice, clearCart, shipping, tax, orde
           <div className="checkout-items">
             {items.map((item) => (
               <div key={item.id} className="checkout-item">
-                <img src={item.product?.image_url} alt={item.product?.name} className="checkout-item-img" />
+                <ProductImage
+                  src={item.product?.image_url}
+                  alt={item.product?.name || 'Order item'}
+                  width={56}
+                  height={56}
+                  className="checkout-item-img"
+                  wrapperStyle={{ width: 56, height: 56, borderRadius: 8, flexShrink: 0 }}
+                />
                 <div className="checkout-item-info">
                   <p className="checkout-item-name">{item.product?.name}</p>
                   <p className="checkout-item-qty">×{item.quantity}</p>

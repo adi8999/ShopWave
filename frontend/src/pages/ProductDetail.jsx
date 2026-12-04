@@ -4,6 +4,7 @@ import { ShoppingCart, ArrowLeft, Package } from 'lucide-react'
 import client from '../api/client'
 import { useCart } from '../context/CartContext'
 import ProductCard from '../components/ProductCard'
+import ProductImage from '../components/ProductImage'
 import { formatPrice, getEffectivePrice, getDiscountPercent } from '../utils/currency'
 import './ProductDetail.css'
 
@@ -86,10 +87,14 @@ export default function ProductDetail() {
           {/* Image Gallery */}
           <div>
             <div className="product-detail-image-wrap">
-              <img
+              <ProductImage
                 src={activeImage || product.image_url}
                 alt={product.name}
+                width={640}
+                height={640}
+                priority
                 className="product-detail-image"
+                wrapperStyle={{ width: '100%', height: '100%', display: 'block' }}
               />
               <div className="product-detail-badges">
                 <span className="badge badge-accent">{product.category}</span>
@@ -136,10 +141,12 @@ export default function ProductDetail() {
                       background: 'transparent',
                     }}
                   >
-                    <img
+                    <ProductImage
                       src={imgUrl}
                       alt={`${product.name} view ${idx + 1}`}
-                      style={{ width: 64, height: 64, objectFit: 'cover', display: 'block' }}
+                      width={64}
+                      height={64}
+                      wrapperStyle={{ width: 64, height: 64, display: 'block' }}
                     />
                   </button>
                 ))}

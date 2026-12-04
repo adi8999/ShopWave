@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { Minus, Plus, Trash2, ShoppingBag, ArrowRight } from 'lucide-react'
 import { useCart } from '../context/CartContext'
 import { useAuth } from '../context/AuthContext'
+import ProductImage from '../components/ProductImage'
 import { formatPrice, getEffectivePrice } from '../utils/currency'
 import './Cart.css'
 
@@ -47,15 +48,14 @@ export default function Cart() {
               return (
                 <div key={item.id} className="cart-item" id={`cart-item-${item.id}`}>
                   <Link to={productHref}>
-                    {item.product?.image_url ? (
-                      <img
-                        src={item.product.image_url}
-                        alt={item.product.name}
-                        className="cart-item-image"
-                      />
-                    ) : (
-                      <div className="cart-item-image" style={{ background: 'var(--bg-elevated)' }} />
-                    )}
+                    <ProductImage
+                      src={item.product?.image_url}
+                      alt={item.product?.name || 'Cart item'}
+                      width={96}
+                      height={96}
+                      className="cart-item-image"
+                      wrapperStyle={{ width: 96, height: 96, borderRadius: 10, display: 'block', flexShrink: 0 }}
+                    />
                   </Link>
                   <div className="cart-item-details">
                     <Link to={productHref} className="cart-item-name">

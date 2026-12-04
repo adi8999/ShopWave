@@ -3,6 +3,7 @@ import { useParams, Link } from 'react-router-dom'
 import { Search, SlidersHorizontal, X, ChevronLeft, ChevronRight, ArrowLeft } from 'lucide-react'
 import client from '../api/client'
 import ProductCard from '../components/ProductCard'
+import ProductImage from '../components/ProductImage'
 import './Products.css'
 
 const SORT_OPTIONS = [
@@ -131,10 +132,13 @@ export default function CategoryPage() {
           }}
         >
           {categoryInfo?.image_url && (
-            <img
+            <ProductImage
               src={categoryInfo.image_url}
               alt={categoryInfo.name}
-              style={{ width: 96, height: 72, borderRadius: 12, objectFit: 'cover' }}
+              width={96}
+              height={72}
+              priority
+              wrapperStyle={{ width: 96, height: 72, borderRadius: 12, flexShrink: 0 }}
             />
           )}
           <div>

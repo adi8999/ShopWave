@@ -1,0 +1,38 @@
+.sw-img-shell {
+  position: relative;
+  display: inline-block;
+  overflow: hidden;
+  background: var(--bg-elevated, #1a1d2d);
+}
+
+.sw-img-shell.sw-img-loading::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.03) 0%,
+    rgba(255, 255, 255, 0.09) 50%,
+    rgba(255, 255, 255, 0.03) 100%
+  );
+  background-size: 200% 100%;
+  animation: sw-img-shimmer 1.3s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.sw-img-el {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: opacity 0.2s ease;
+}
+
+@keyframes sw-img-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}

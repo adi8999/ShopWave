@@ -3,6 +3,7 @@ import { useSearchParams, Link } from 'react-router-dom'
 import { Package, CheckCircle, Truck, Clock, XCircle, ChevronDown, ChevronUp, Radio } from 'lucide-react'
 import client from '../api/client'
 import { useOrderTracking } from '../hooks/useOrderTracking'
+import ProductImage from '../components/ProductImage'
 import { formatPrice } from '../utils/currency'
 import './Orders.css'
 
@@ -67,10 +68,13 @@ function OrderCard({ order, isHighlighted, isExpanded, onToggle, formatDate }) {
                 to={`/products/${item.product_id}`}
                 className="order-item"
               >
-                <img
+                <ProductImage
                   src={item.product?.image_url}
-                  alt={item.product?.name}
+                  alt={item.product?.name || 'Ordered product'}
+                  width={56}
+                  height={56}
                   className="order-item-img"
+                  wrapperStyle={{ width: 56, height: 56, borderRadius: 8, flexShrink: 0 }}
                 />
                 <div className="order-item-info">
                   <p className="order-item-name">{item.product?.name}</p>

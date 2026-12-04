@@ -1,10 +1,12 @@
 {
   "name": "shopwave-monorepo",
   "private": true,
+  "type": "module",
   "scripts": {
     "build": "npm --prefix frontend install && npm --prefix frontend run build",
     "dev": "npm --prefix frontend run dev",
-    "seed": "cd backend && python3 -m app.seed --force"
+    "seed": "cd backend && python3 -m app.seed --force",
+    "check:images": "node scripts/checkImages.js"
   }
 }
 

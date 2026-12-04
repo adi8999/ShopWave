@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { ShoppingCart } from 'lucide-react'
 import { useCart } from '../context/CartContext'
+import ProductImage from './ProductImage'
 import { formatPrice, getEffectivePrice, getDiscountPercent } from '../utils/currency'
 import './ProductCard.css'
 
@@ -30,11 +31,13 @@ export default function ProductCard({ product }) {
   return (
     <Link to={productHref} className="product-card" id={`product-card-${product.id}`}>
       <div className="product-card-image-wrap">
-        <img
+        <ProductImage
           src={product.image_url}
           alt={product.name}
+          width={400}
+          height={300}
           className="product-card-image"
-          loading="lazy"
+          wrapperStyle={{ width: '100%', height: '100%', display: 'block' }}
         />
         <div className="product-card-overlay">
           <span className="product-card-category badge badge-accent">{product.category}</span>
