@@ -29,12 +29,13 @@ function writeGuestCart(items) {
 
 export function CartProvider({ children }) {
   const { isLoggedIn } = useAuth()
-  const [items, setItems] = useState([])
-  const [loading, setLoading] = useState(false)
+  const [items, setItems] = useState(() => (isLoggedIn ? [] : readGuestCart()))
+  const [loading, setLoading] = useState(() => Boolean(isLoggedIn))
 
   const fetchCart = useCallback(async () => {
     if (!isLoggedIn) {
       setItems(readGuestCart())
+      setLoading(false)
       return
     }
     try {

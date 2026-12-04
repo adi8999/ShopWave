@@ -55,6 +55,22 @@ ORDER_STATUSES = (
 
 PAYMENT_STATUSES = ("pending", "paid", "failed", "refunded")
 
+# How the customer chose to pay. "stripe" is kept for orders created by the
+# legacy Stripe PaymentIntent flow before Razorpay/COD were introduced.
+PAYMENT_METHODS = ("razorpay", "cod", "stripe")
+
+# Customer-facing order lifecycle derived from the internal state machine.
+CUSTOMER_ORDER_STATUS_MAP = {
+    "draft": "placed",
+    "awaiting_payment": "placed",
+    "paid": "confirmed",
+    "processing": "confirmed",
+    "shipped": "shipped",
+    "delivered": "delivered",
+    "cancelled": "cancelled",
+    "refunded": "cancelled",
+}
+
 
 # ─── Users ────────────────────────────────────────────────────────────────────
 
@@ -245,6 +261,11 @@ class Order(Base):
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
     # Monetary totals — NUMERIC(12,2)
+    # Server-calculated breakdown (INR). total_amount = subtotal + shipping + tax + cod_fee - discount
+    subtotal_amount = Column(Numeric(12, 2), default=Decimal("0.00"), nullable=False)
+    shipping_amount = Column(Numeric(12, 2), default=Decimal("0.00"), nullable=False)
+    tax_amount = Column(Numeric(12, 2), default=Decimal("0.00"), nullable=False)
+    cod_fee = Column(Numeric(12, 2), default=Decimal("0.00"), nullable=False)
     total_amount = Column(Numeric(12, 2), nullable=False)
     discount_amount = Column(Numeric(12, 2), default=Decimal("0.00"), nullable=False)
     coupon_code = Column(String(50), nullable=True)
@@ -252,14 +273,27 @@ class Order(Base):
     # State machine values enforced by application logic + CHECK constraint
     status = Column(String(50), default="awaiting_payment", nullable=False)
     payment_status = Column(String(50), default="pending", nullable=False)
+    payment_method = Column(String(20), default="razorpay", nullable=False)
+    paid_at = Column(DateTime, nullable=True)
+
+    # Client-generated key that makes order creation idempotent (double-click safe)
+    idempotency_key = Column(String(64), nullable=True, unique=True, index=True)
 
     stripe_payment_intent_id = Column(String(255), nullable=True, unique=True, index=True)
 
-    # Shipping snapshot (captured at checkout time, never updated)
+    # Razorpay identifiers (signature kept for audit; never returned to clients)
+    razorpay_order_id = Column(String(64), nullable=True, unique=True, index=True)
+    razorpay_payment_id = Column(String(64), nullable=True, unique=True, index=True)
+    razorpay_signature = Column(String(256), nullable=True)
+
+    # Contact + shipping snapshot (captured at checkout time, never updated)
+    customer_email = Column(String(255), nullable=True)
     shipping_name = Column(String(100))
+    shipping_phone = Column(String(20), nullable=True)
     shipping_address = Column(String(500))
     shipping_city = Column(String(100))
-    shipping_zip = Column(String(20))
+    shipping_state = Column(String(100), nullable=True)
+    shipping_zip = Column(String(20))  # 6-digit Indian pincode for new orders
 
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
@@ -267,6 +301,10 @@ class Order(Base):
     __table_args__ = (
         CheckConstraint("total_amount >= 0", name="ck_order_total_nonneg"),
         CheckConstraint("discount_amount >= 0", name="ck_order_discount_nonneg"),
+        CheckConstraint("subtotal_amount >= 0", name="ck_order_subtotal_nonneg"),
+        CheckConstraint("shipping_amount >= 0", name="ck_order_shipping_nonneg"),
+        CheckConstraint("tax_amount >= 0", name="ck_order_tax_nonneg"),
+        CheckConstraint("cod_fee >= 0", name="ck_order_cod_fee_nonneg"),
         CheckConstraint(
             f"status IN {ORDER_STATUSES}",
             name="ck_order_status_valid",
@@ -275,10 +313,19 @@ class Order(Base):
             f"payment_status IN {PAYMENT_STATUSES}",
             name="ck_order_payment_status_valid",
         ),
+        CheckConstraint(
+            f"payment_method IN {PAYMENT_METHODS}",
+            name="ck_order_payment_method_valid",
+        ),
     )
 
     user = relationship("User", back_populates="orders")
     items = relationship("OrderItem", back_populates="order", cascade="all, delete-orphan")
+
+    @property
+    def order_status(self) -> str:
+        """Customer-facing status: placed | confirmed | shipped | delivered | cancelled."""
+        return CUSTOMER_ORDER_STATUS_MAP.get(self.status, "placed")
 
 
 # ─── OrderItems ───────────────────────────────────────────────────────────────
@@ -290,8 +337,11 @@ class OrderItem(Base):
     order_id = Column(Integer, ForeignKey("orders.id"), nullable=False, index=True)
     product_id = Column(Integer, ForeignKey("products.id"), nullable=False)
     quantity = Column(Integer, nullable=False)
-    # Immutable price snapshot at the time of checkout
+    # Immutable price + display snapshot at the time of checkout, so order
+    # history stays correct even if the product is renamed, repriced, or removed.
     unit_price = Column(Numeric(12, 2), nullable=False)
+    product_name = Column(String(255), nullable=True)
+    product_image = Column(String(500), nullable=True)
 
     __table_args__ = (
         CheckConstraint("quantity > 0", name="ck_order_item_quantity_positive"),
@@ -348,4 +398,21 @@ class StripeEvent(Base):
     id = Column(Integer, primary_key=True, index=True)
     event_id = Column(String(255), unique=True, nullable=False, index=True)
     event_type = Column(String(100), nullable=False)
+    processed_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+
+
+# ─── Razorpay webhook event idempotency ──────────────────────────────────────
+
+class RazorpayWebhookEvent(Base):
+    """
+    Records every processed Razorpay webhook event ID to guarantee idempotency.
+    Duplicate deliveries with the same event_id are acknowledged without re-running side effects.
+    """
+    __tablename__ = "razorpay_webhook_events"
+
+    id = Column(Integer, primary_key=True, index=True)
+    event_id = Column(String(255), unique=True, nullable=False, index=True)
+    event_type = Column(String(100), nullable=False)
+    razorpay_order_id = Column(String(64), nullable=True, index=True)
+    razorpay_payment_id = Column(String(64), nullable=True)
     processed_at = Column(DateTime, default=datetime.utcnow, nullable=False)

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import client from '../api/client'
 import { AuthProvider } from '../context/AuthContext'
@@ -34,17 +34,6 @@ vi.mock('../hooks/useOrderTracking', () => ({
     connected: false,
     lastUpdate: null,
   }),
-}))
-
-vi.mock('@stripe/stripe-js', () => ({
-  loadStripe: vi.fn(() => Promise.resolve(null)),
-}))
-
-vi.mock('@stripe/react-stripe-js', () => ({
-  Elements: ({ children }) => <div>{children}</div>,
-  CardElement: () => <div data-testid="card-element" />,
-  useStripe: () => null,
-  useElements: () => null,
 }))
 
 const SAMPLE_CART = [
@@ -117,13 +106,111 @@ describe('Cart, Checkout, and Orders Flows', () => {
     await waitFor(() => expect(screen.getByText('Shipping Information')).toBeInTheDocument())
 
     fireEvent.change(document.getElementById('shipping-name'), { target: { value: 'Alice' } })
+    fireEvent.change(document.getElementById('shipping-phone'), { target: { value: '9876543210' } })
     fireEvent.change(document.getElementById('shipping-address'), { target: { value: '123 Main St' } })
     fireEvent.change(document.getElementById('shipping-city'), { target: { value: 'Mumbai' } })
+    fireEvent.change(document.getElementById('shipping-state'), { target: { value: 'Maharashtra' } })
     fireEvent.change(document.getElementById('shipping-zip'), { target: { value: '400001' } })
     fireEvent.click(document.getElementById('place-order-btn'))
 
     await waitFor(() => {
       expect(toast.error).toHaveBeenCalledWith('Insufficient stock for Wireless Headphones')
+    })
+  })
+
+  it('redirects to /cart when visiting /checkout with an empty cart', async () => {
+    localStorage.removeItem('sw_saved_address')
+    client.get.mockResolvedValue({ data: [] })
+
+    render(
+      <MemoryRouter initialEntries={['/checkout']}>
+        <AuthProvider>
+          <CartProvider>
+            <Routes>
+              <Route path="/checkout" element={<Checkout />} />
+              <Route path="/cart" element={<div>Redirected To Cart</div>} />
+            </Routes>
+          </CartProvider>
+        </AuthProvider>
+      </MemoryRouter>
+    )
+
+    await waitFor(() => {
+      expect(screen.getByText('Redirected To Cart')).toBeInTheDocument()
+    })
+  })
+
+  it('validates Indian phone & 6-digit pincode and switches total when COD is selected', async () => {
+    localStorage.removeItem('sw_saved_address')
+    client.get.mockImplementation((url, config) => {
+      if (url === '/cart') return Promise.resolve({ data: SAMPLE_CART })
+      if (url === '/orders/saved-address') {
+        return Promise.resolve({
+          data: {
+            name: 'Aarav',
+            phone: '9876543210',
+            address: 'Flat 402 MG Road',
+            city: 'Mumbai',
+            state: 'Maharashtra',
+            pincode: '400001',
+          },
+        })
+      }
+      if (url === '/orders/quote') {
+        const pm = config?.params?.payment_method || 'razorpay'
+        const codFee = pm === 'cod' ? '49.00' : '0.00'
+        const total = pm === 'cod' ? '2209.00' : '2160.00'
+        return Promise.resolve({
+          data: {
+            payment_method: pm,
+            subtotal: '2000.00',
+            shipping: '0.00',
+            tax: '160.00',
+            cod_fee: codFee,
+            total,
+            cod_available: true,
+            cod_message: null,
+            razorpay_enabled: true,
+            can_checkout: true,
+            lines: [],
+            issues: [],
+          },
+        })
+      }
+      return Promise.resolve({ data: [] })
+    })
+
+    render(
+      <MemoryRouter initialEntries={['/checkout']}>
+        <AuthProvider>
+          <CartProvider>
+            <Checkout />
+          </CartProvider>
+        </AuthProvider>
+      </MemoryRouter>
+    )
+
+    await waitFor(() => {
+      expect(screen.getByText('Saved address loaded')).toBeInTheDocument()
+      expect(screen.getByText('₹2,160')).toBeInTheDocument()
+    })
+
+    // Invalid phone & pincode prevent submission
+    fireEvent.change(document.getElementById('shipping-phone'), { target: { value: '12345' } })
+    fireEvent.change(document.getElementById('shipping-zip'), { target: { value: '123' } })
+    fireEvent.click(document.getElementById('place-order-btn'))
+
+    await waitFor(() => {
+      expect(screen.getByText('Enter a valid 10-digit Indian mobile number')).toBeInTheDocument()
+      expect(screen.getByText('Enter a valid 6-digit pincode')).toBeInTheDocument()
+    })
+    expect(client.post).not.toHaveBeenCalled()
+
+    // Selecting COD updates summary with +₹49 COD fee
+    fireEvent.click(document.getElementById('payment-method-cod'))
+    await waitFor(() => {
+      expect(screen.getByText('COD Handling Fee')).toBeInTheDocument()
+      expect(screen.getByText('₹2,209')).toBeInTheDocument()
     })
   })
 

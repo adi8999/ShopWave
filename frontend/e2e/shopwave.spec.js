@@ -98,6 +98,138 @@ test.describe('ShopWave Customer Journey E2E', () => {
         return route.fulfill({ status: 204, body: '' })
       }
 
+      if (path === '/api/orders/saved-address' && req.method() === 'GET') {
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ name: 'E2E User' }),
+        })
+      }
+
+      if (path === '/api/orders/quote' && req.method() === 'GET') {
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            payment_method: 'razorpay',
+            subtotal: '60.00',
+            shipping: '99.00',
+            tax: '4.80',
+            cod_fee: '0.00',
+            total: '163.80',
+            cod_available: true,
+            cod_message: null,
+            razorpay_enabled: true,
+            can_checkout: true,
+            lines: [],
+            issues: [],
+          }),
+        })
+      }
+
+      if (path === '/api/payment/create-order' && req.method() === 'POST') {
+        const body = req.postDataJSON()
+        const addr = body.shipping_address
+        const newOrder = {
+          id: 501,
+          total_amount: '163.80',
+          status: 'awaiting_payment',
+          payment_status: 'pending',
+          payment_method: 'razorpay',
+          razorpay_order_id: 'order_RzpE2E501',
+          shipping_name: addr.name,
+          shipping_phone: addr.phone,
+          shipping_address: addr.address,
+          shipping_city: addr.city,
+          shipping_state: addr.state,
+          shipping_zip: addr.pincode,
+          created_at: '2026-11-26T10:00:00Z',
+          items: [
+            {
+              id: 1,
+              product_id: 1,
+              quantity: 1,
+              unit_price: '60.00',
+              product: { id: 1, name: 'Studio Headphones', image_url: '' },
+            },
+          ],
+        }
+        orders = [newOrder]
+        return route.fulfill({
+          status: 201,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            order_id: 501,
+            razorpay_order_id: 'order_RzpE2E501',
+            amount: 16380,
+            currency: 'INR',
+            key_id: 'rzp_test_e2e_key',
+            subtotal: '60.00',
+            shipping: '99.00',
+            tax: '4.80',
+            total: '163.80',
+            customer_name: addr.name,
+            customer_email: 'e2e@shopwave.test',
+            customer_phone: addr.phone,
+          }),
+        })
+      }
+
+      if (path === '/api/payment/verify' && req.method() === 'POST') {
+        if (orders.length > 0) {
+          orders[0].status = 'processing'
+          orders[0].payment_status = 'paid'
+        }
+        cartItems = []
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            verified: true,
+            order_id: 501,
+            order_status: 'confirmed',
+            payment_status: 'paid',
+            razorpay_order_id: 'order_RzpE2E501',
+            razorpay_payment_id: 'pay_e2e_1',
+            total_amount: '163.80',
+          }),
+        })
+      }
+
+      if (path === '/api/orders/cod' && req.method() === 'POST') {
+        const body = req.postDataJSON()
+        const addr = body.shipping_address
+        const newOrder = {
+          id: 502,
+          order_id: 502,
+          total_amount: '212.80',
+          cod_fee: '49.00',
+          status: 'processing',
+          order_status: 'confirmed',
+          payment_status: 'pending',
+          payment_method: 'cod',
+          shipping_name: addr.name,
+          shipping_phone: addr.phone,
+          shipping_address: addr.address,
+          shipping_city: addr.city,
+          shipping_state: addr.state,
+          shipping_zip: addr.pincode,
+          created_at: '2026-11-26T10:00:00Z',
+          items: [
+            {
+              id: 1,
+              product_id: 1,
+              quantity: 1,
+              unit_price: '60.00',
+              product: { id: 1, name: 'Studio Headphones', image_url: '' },
+            },
+          ],
+        }
+        orders = [newOrder]
+        cartItems = []
+        return route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify(newOrder) })
+      }
+
       if (path === '/api/orders/checkout' && req.method() === 'POST') {
         const body = req.postDataJSON()
         const newOrder = {
@@ -125,6 +257,13 @@ test.describe('ShopWave Customer Journey E2E', () => {
         return route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify(newOrder) })
       }
 
+      if (path === '/api/orders/501' && req.method() === 'GET') {
+        if (orders.length === 0) {
+          return route.fulfill({ status: 404, contentType: 'application/json', body: '{"detail":"Order not found"}' })
+        }
+        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(orders[0]) })
+      }
+
       if (path === '/api/orders/me' && req.method() === 'GET') {
         return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(orders) })
       }
@@ -134,6 +273,22 @@ test.describe('ShopWave Customer Journey E2E', () => {
       }
 
       return route.fulfill({ status: 200, contentType: 'application/json', body: '{}' })
+    })
+
+    // Stub Razorpay Checkout script/modal in the browser before checkout
+    await page.addInitScript(() => {
+      window.Razorpay = function MockRazorpay(opts) {
+        this.open = () => {
+          setTimeout(() => {
+            opts.handler({
+              razorpay_order_id: opts.order_id,
+              razorpay_payment_id: 'pay_e2e_1',
+              razorpay_signature: 'sig_e2e_1',
+            })
+          }, 10)
+        }
+        this.on = () => {}
+      }
     })
 
     // 1. Login
@@ -156,16 +311,20 @@ test.describe('ShopWave Customer Journey E2E', () => {
 
     // 4. Fill shipping details & place order
     await page.fill('#shipping-name', 'E2E User')
+    await page.fill('#shipping-phone', '9876543210')
     await page.fill('#shipping-address', '100 Test Blvd')
-    await page.fill('#shipping-city', 'Austin')
-    await page.fill('#shipping-zip', '78701')
+    await page.fill('#shipping-city', 'Mumbai')
+    await page.selectOption('#shipping-state', 'Maharashtra')
+    await page.fill('#shipping-zip', '400001')
     await page.click('#place-order-btn')
 
-    // 5. Verify order view and route restoration on reload
-    await expect(page).toHaveURL(/\/orders\?success=501/)
-    await expect(page.getByText('Order #501 placed successfully!')).toBeVisible()
+    // 5. Verify /order-success/:id confirmation page and /orders history page
+    await expect(page).toHaveURL(/\/order-success\/501/)
+    await expect(page.getByText(/Payment Successful — Order Confirmed!/i)).toBeVisible()
+    await page.click('#view-all-orders-btn')
+    await expect(page).toHaveURL(/\/orders$/)
     await page.reload()
-    await expect(page).toHaveURL(/\/orders\?success=501/)
-    await expect(page.getByText('Awaiting Payment')).toBeVisible()
+    await expect(page).toHaveURL(/\/orders$/)
+    await expect(page.getByText('Processing')).toBeVisible()
   })
 })

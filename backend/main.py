@@ -14,7 +14,7 @@ from app.observability import (
     MetricsMiddleware,
     get_metrics_snapshot,
 )
-from app.routers import auth, categories, products, cart, orders, admin, payments, chat, coupons, wishlist
+from app.routers import auth, categories, products, cart, orders, admin, payments, razorpay_payment, chat, coupons, wishlist
 from app.security.rate_limit import is_production
 
 configure_logging()
@@ -105,6 +105,7 @@ app.include_router(cart.router)
 app.include_router(orders.router)
 app.include_router(admin.router)
 app.include_router(payments.router)
+app.include_router(razorpay_payment.router)
 app.include_router(chat.router)
 app.include_router(coupons.router)
 app.include_router(wishlist.router)
@@ -123,6 +124,7 @@ def root():
             "auth": "/api/auth",
             "cart": "/api/cart",
             "orders": "/api/orders",
+            "payment": "/api/payment",
             "coupons": "/api/coupons",
             "chat": "/api/chat",
         },

@@ -6,8 +6,9 @@ as strings or numbers – Pydantic handles the conversion automatically.
 """
 from decimal import Decimal
 from datetime import datetime
+import re
 from typing import Optional, List
-from pydantic import BaseModel, EmailStr, field_validator
+from pydantic import BaseModel, EmailStr, computed_field, field_validator
 
 
 # ─── Auth ────────────────────────────────────────────────────────────────────
@@ -249,7 +250,117 @@ class CartItemOut(BaseModel):
     model_config = {"from_attributes": True}
 
 
-# ─── Orders ──────────────────────────────────────────────────────────────────
+# ─── Orders & Checkout ───────────────────────────────────────────────────────
+
+_INDIAN_PHONE_RE = re.compile(r"^[6-9]\d{9}$")
+_INDIAN_PINCODE_RE = re.compile(r"^[1-9]\d{5}$")
+
+
+class ShippingAddressInput(BaseModel):
+    name: str
+    phone: str
+    address: str
+    city: str
+    state: str
+    pincode: str
+
+    @field_validator("name")
+    @classmethod
+    def validate_name(cls, v: str) -> str:
+        cleaned = (v or "").strip()
+        if not (2 <= len(cleaned) <= 100):
+            raise ValueError("Full name must be between 2 and 100 characters")
+        return cleaned
+
+    @field_validator("phone")
+    @classmethod
+    def validate_phone(cls, v: str) -> str:
+        cleaned = re.sub(r"[\s\-()]", "", (v or "").strip())
+        if cleaned.startswith("+91"):
+            cleaned = cleaned[3:]
+        elif cleaned.startswith("91") and len(cleaned) == 12:
+            cleaned = cleaned[2:]
+        elif cleaned.startswith("0") and len(cleaned) == 11:
+            cleaned = cleaned[1:]
+        if not _INDIAN_PHONE_RE.match(cleaned):
+            raise ValueError("Enter a valid 10-digit Indian mobile number starting with 6-9")
+        return cleaned
+
+    @field_validator("address")
+    @classmethod
+    def validate_address(cls, v: str) -> str:
+        cleaned = (v or "").strip()
+        if not (5 <= len(cleaned) <= 500):
+            raise ValueError("Address must be between 5 and 500 characters")
+        return cleaned
+
+    @field_validator("city")
+    @classmethod
+    def validate_city(cls, v: str) -> str:
+        cleaned = (v or "").strip()
+        if not (2 <= len(cleaned) <= 100):
+            raise ValueError("City must be between 2 and 100 characters")
+        return cleaned
+
+    @field_validator("state")
+    @classmethod
+    def validate_state(cls, v: str) -> str:
+        cleaned = (v or "").strip()
+        if not (2 <= len(cleaned) <= 100):
+            raise ValueError("State must be between 2 and 100 characters")
+        return cleaned
+
+    @field_validator("pincode")
+    @classmethod
+    def validate_pincode(cls, v: str) -> str:
+        cleaned = (v or "").strip()
+        if not _INDIAN_PINCODE_RE.match(cleaned):
+            raise ValueError("Enter a valid 6-digit Indian pincode")
+        return cleaned
+
+
+class SavedShippingAddressOut(BaseModel):
+    name: Optional[str] = None
+    phone: Optional[str] = None
+    address: Optional[str] = None
+    city: Optional[str] = None
+    state: Optional[str] = None
+    pincode: Optional[str] = None
+
+
+class QuoteLineOut(BaseModel):
+    product_id: int
+    name: str
+    slug: Optional[str] = None
+    image_url: Optional[str] = None
+    quantity: int
+    unit_price: Decimal
+    line_total: Decimal
+    stock: int
+
+
+class QuoteIssueOut(BaseModel):
+    product_id: int
+    name: str
+    reason: str
+    requested: int
+    available: int
+
+
+class CheckoutQuoteOut(BaseModel):
+    payment_method: str
+    subtotal: Decimal
+    shipping: Decimal
+    tax: Decimal
+    cod_fee: Decimal
+    total: Decimal
+    cod_available: bool
+    cod_message: Optional[str] = None
+    razorpay_enabled: bool = True
+    can_checkout: bool
+    lines: List[QuoteLineOut]
+    issues: List[QuoteIssueOut]
+
 
 class CheckoutRequest(BaseModel):
     shipping_name: str
@@ -263,22 +374,36 @@ class OrderItemOut(BaseModel):
     product_id: int
     quantity: int
     unit_price: Decimal
-    product: ProductOut
+    product_name: Optional[str] = None
+    product_image: Optional[str] = None
+    product: Optional[ProductOut] = None
 
     model_config = {"from_attributes": True}
 
 
 class OrderOut(BaseModel):
     id: int
+    subtotal_amount: Decimal = Decimal("0.00")
+    shipping_amount: Decimal = Decimal("0.00")
+    tax_amount: Decimal = Decimal("0.00")
+    cod_fee: Decimal = Decimal("0.00")
     total_amount: Decimal
     discount_amount: Decimal = Decimal("0.00")
     coupon_code: Optional[str] = None
     status: str
+    order_status: str = "placed"
     payment_status: Optional[str] = "pending"
+    payment_method: str = "razorpay"
+    paid_at: Optional[datetime] = None
     stripe_payment_intent_id: Optional[str] = None
+    razorpay_order_id: Optional[str] = None
+    razorpay_payment_id: Optional[str] = None
+    customer_email: Optional[str] = None
     shipping_name: Optional[str]
+    shipping_phone: Optional[str] = None
     shipping_address: Optional[str]
     shipping_city: Optional[str]
+    shipping_state: Optional[str] = None
     shipping_zip: Optional[str]
     created_at: datetime
     items: List[OrderItemOut]
@@ -368,13 +493,103 @@ class PaymentIntentResponse(BaseModel):
 
 class CheckoutWithPayment(BaseModel):
     shipping_name: str
+    shipping_phone: Optional[str] = None
     shipping_address: str
     shipping_city: str
+    shipping_state: Optional[str] = None
     shipping_zip: str
     # NOTE: payment_intent_id supplied here is NEVER used to mark an order paid.
-    # It is stored for reference only; Stripe webhooks are the source of truth.
+    # It is stored for reference only; webhooks/verified signatures are the source of truth.
     payment_intent_id: Optional[str] = None
     coupon_code: Optional[str] = None
+
+
+# ─── Payments (Razorpay) ─────────────────────────────────────────────────────
+
+_IDEMPOTENCY_KEY_RE = re.compile(r"^[A-Za-z0-9_\-]{8,64}$")
+
+
+class RazorpayCreateOrderRequest(BaseModel):
+    shipping_address: ShippingAddressInput
+    idempotency_key: Optional[str] = None
+
+    @field_validator("idempotency_key")
+    @classmethod
+    def validate_idempotency_key(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return None
+        cleaned = v.strip()
+        if not cleaned:
+            return None
+        if not _IDEMPOTENCY_KEY_RE.match(cleaned):
+            raise ValueError("Invalid idempotency_key format")
+        return cleaned
+
+
+class RazorpayCreateOrderResponse(BaseModel):
+    order_id: int
+    razorpay_order_id: str
+    amount: int  # in paise (INR * 100)
+    currency: str = "INR"
+    key_id: str  # public RAZORPAY_KEY_ID only
+    subtotal: Decimal
+    shipping: Decimal
+    tax: Decimal
+    total: Decimal
+    customer_name: str
+    customer_email: str
+    customer_phone: str
+
+
+class RazorpayVerifyPaymentRequest(BaseModel):
+    order_id: int
+    razorpay_order_id: str
+    razorpay_payment_id: str
+    razorpay_signature: str
+
+    @field_validator("razorpay_order_id", "razorpay_payment_id", "razorpay_signature")
+    @classmethod
+    def non_empty_token(cls, v: str) -> str:
+        cleaned = (v or "").strip()
+        if not cleaned:
+            raise ValueError("Razorpay verification field cannot be empty")
+        return cleaned
+
+
+class RazorpayVerifyPaymentResponse(BaseModel):
+    verified: bool
+    order_id: int
+    order_status: str
+    payment_status: str
+    razorpay_order_id: str
+    razorpay_payment_id: str
+    total_amount: Decimal
+
+
+# ─── Payments (Cash on Delivery) ─────────────────────────────────────────────
+
+class CodOrderCreateRequest(BaseModel):
+    shipping_address: ShippingAddressInput
+    idempotency_key: Optional[str] = None
+
+    @field_validator("idempotency_key")
+    @classmethod
+    def validate_idempotency_key(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return None
+        cleaned = v.strip()
+        if not cleaned:
+            return None
+        if not _IDEMPOTENCY_KEY_RE.match(cleaned):
+            raise ValueError("Invalid idempotency_key format")
+        return cleaned
+
+
+class CodOrderResponse(OrderOut):
+    @computed_field
+    @property
+    def order_id(self) -> int:
+        return self.id
 
 
 # ─── Coupons ─────────────────────────────────────────────────────────────────

@@ -22,14 +22,16 @@ from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import List, Dict, Set, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, WebSocket, WebSocketDisconnect, Query
+from fastapi import APIRouter, Depends, HTTPException, Request, WebSocket, WebSocketDisconnect, Query
 from jose import JWTError, jwt as jose_jwt
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app import models, schemas
+from app import models, schemas, payment_config as pay_cfg, pricing
 from app.auth import get_current_user, SECRET_KEY, ALGORITHM
 from app.database import get_db, get_redis
+from app.email_service import send_order_confirmation_email
+from app.security.rate_limit import checkout_limiter
 
 logger = logging.getLogger(__name__)
 
@@ -359,9 +361,13 @@ def checkout(
     )
     if existing_order:
         existing_order.shipping_name = checkout_data.shipping_name
+        existing_order.shipping_phone = checkout_data.shipping_phone
         existing_order.shipping_address = checkout_data.shipping_address
         existing_order.shipping_city = checkout_data.shipping_city
+        existing_order.shipping_state = checkout_data.shipping_state
         existing_order.shipping_zip = checkout_data.shipping_zip
+        existing_order.customer_email = current_user.email
+        existing_order.subtotal_amount = round(total, 2)
         existing_order.total_amount = round(total, 2)
         db.commit()
         db.refresh(existing_order)
@@ -369,13 +375,18 @@ def checkout(
 
     order = models.Order(
         user_id=current_user.id,
+        subtotal_amount=round(total, 2),
         total_amount=round(total, 2),
         status="awaiting_payment",
         payment_status="pending",
+        payment_method="stripe",
         stripe_payment_intent_id=checkout_data.payment_intent_id,
+        customer_email=current_user.email,
         shipping_name=checkout_data.shipping_name,
+        shipping_phone=checkout_data.shipping_phone,
         shipping_address=checkout_data.shipping_address,
         shipping_city=checkout_data.shipping_city,
+        shipping_state=checkout_data.shipping_state,
         shipping_zip=checkout_data.shipping_zip,
     )
     db.add(order)
@@ -388,6 +399,8 @@ def checkout(
             product_id=item.product_id,
             quantity=item.quantity,
             unit_price=effective_prices[item.product_id],
+            product_name=product.name,
+            product_image=product.image_url,
         )
         db.add(order_item)
 
@@ -416,6 +429,115 @@ def checkout(
     return order
 
 
+def _format_cod_quote_issues(issues: list[pricing.QuoteIssue]) -> str:
+    parts = [
+        f"Insufficient stock for '{iss.name}' (available: {iss.available}, requested: {iss.requested})"
+        for iss in issues
+    ]
+    return "; ".join(parts)
+
+
+@router.post("/cod", response_model=schemas.CodOrderResponse, status_code=201)
+def create_cod_order(
+    payload: schemas.CodOrderCreateRequest,
+    request: Request,
+    current_user: models.User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+    _rl: None = Depends(checkout_limiter),
+):
+    """
+    Place a Cash on Delivery order: checks COD availability and order limit,
+    recalculates totals + COD fee from live DB prices, atomically decrements
+    stock, sets paymentStatus='pending' and paymentMethod='cod', and clears the cart.
+    """
+    if not pay_cfg.COD_ENABLED:
+        raise HTTPException(
+            status_code=400,
+            detail="Cash on Delivery is currently disabled.",
+        )
+
+    if payload.idempotency_key:
+        existing = (
+            db.query(models.Order)
+            .filter(models.Order.idempotency_key == payload.idempotency_key)
+            .first()
+        )
+        if existing:
+            if existing.user_id != current_user.id or existing.payment_method != "cod":
+                raise HTTPException(status_code=409, detail="Duplicate idempotency key")
+            return existing
+
+    quote = pricing.build_quote(db, current_user.id, payment_method="cod", lock_rows=True)
+    if quote.is_empty:
+        raise HTTPException(status_code=400, detail="Cart is empty")
+    if quote.issues:
+        raise HTTPException(status_code=409, detail=_format_cod_quote_issues(quote.issues))
+    if not quote.cod_available:
+        raise HTTPException(
+            status_code=400,
+            detail=quote.cod_message or "Cash on Delivery is not available for this order.",
+        )
+
+    addr = payload.shipping_address
+    order = models.Order(
+        user_id=current_user.id,
+        subtotal_amount=quote.subtotal,
+        shipping_amount=quote.shipping,
+        tax_amount=quote.tax,
+        cod_fee=quote.cod_fee,
+        total_amount=quote.total,
+        status="processing",
+        payment_status="pending",
+        payment_method="cod",
+        idempotency_key=payload.idempotency_key,
+        customer_email=current_user.email,
+        shipping_name=addr.name,
+        shipping_phone=addr.phone,
+        shipping_address=addr.address,
+        shipping_city=addr.city,
+        shipping_state=addr.state,
+        shipping_zip=addr.pincode,
+    )
+    db.add(order)
+    db.flush()
+
+    for line in quote.lines:
+        db.add(
+            models.OrderItem(
+                order_id=order.id,
+                product_id=line.product.id,
+                quantity=line.quantity,
+                unit_price=line.unit_price,
+                product_name=line.product.name,
+                product_image=line.product.image_url,
+            )
+        )
+
+        rows_updated = (
+            db.query(models.Product)
+            .filter(
+                models.Product.id == line.product.id,
+                models.Product.stock >= line.quantity,
+            )
+            .update(
+                {models.Product.stock: models.Product.stock - line.quantity},
+                synchronize_session="fetch",
+            )
+        )
+        if rows_updated == 0:
+            db.rollback()
+            raise HTTPException(
+                status_code=409,
+                detail=f"Insufficient stock for '{line.product.name}'. Please refresh your cart.",
+            )
+
+    db.query(models.CartItem).filter(models.CartItem.user_id == current_user.id).delete()
+    db.commit()
+    db.refresh(order)
+    send_order_confirmation_email(order)
+    return order
+
+
 # ─── Stock restoration helper ─────────────────────────────────────────────────
 
 def restore_stock_for_order(order: models.Order, db: Session) -> None:
@@ -433,6 +555,82 @@ def restore_stock_for_order(order: models.Order, db: Session) -> None:
 
 
 # ─── REST endpoints ───────────────────────────────────────────────────────────
+
+@router.get("/quote", response_model=schemas.CheckoutQuoteOut)
+def get_checkout_quote(
+    payment_method: str = Query("razorpay"),
+    current_user: models.User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Server-recalculated cart subtotal, shipping, tax, COD fee, and stock issues."""
+    pm = payment_method.strip().lower()
+    if pm not in pay_cfg.PAYMENT_METHODS:
+        raise HTTPException(status_code=400, detail="Invalid payment method")
+
+    q = pricing.build_quote(db, current_user.id, payment_method=pm, lock_rows=False)
+    return schemas.CheckoutQuoteOut(
+        payment_method=q.payment_method,
+        subtotal=q.subtotal,
+        shipping=q.shipping,
+        tax=q.tax,
+        cod_fee=q.cod_fee,
+        total=q.total,
+        cod_available=q.cod_available,
+        cod_message=q.cod_message,
+        razorpay_enabled=pay_cfg.RAZORPAY_ENABLED,
+        can_checkout=q.can_checkout,
+        lines=[
+            schemas.QuoteLineOut(
+                product_id=line.product.id,
+                name=line.product.name,
+                slug=line.product.slug,
+                image_url=line.product.image_url,
+                quantity=line.quantity,
+                unit_price=line.unit_price,
+                line_total=line.line_total,
+                stock=line.product.stock,
+            )
+            for line in q.lines
+        ],
+        issues=[
+            schemas.QuoteIssueOut(
+                product_id=iss.product_id,
+                name=iss.name,
+                reason=iss.reason,
+                requested=iss.requested,
+                available=iss.available,
+            )
+            for iss in q.issues
+        ],
+    )
+
+
+@router.get("/saved-address", response_model=schemas.SavedShippingAddressOut)
+def get_saved_shipping_address(
+    current_user: models.User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Return the user's most recent shipping address to pre-fill checkout."""
+    last = (
+        db.query(models.Order)
+        .filter(
+            models.Order.user_id == current_user.id,
+            models.Order.shipping_address.isnot(None),
+        )
+        .order_by(models.Order.created_at.desc())
+        .first()
+    )
+    if last:
+        return schemas.SavedShippingAddressOut(
+            name=last.shipping_name or current_user.name,
+            phone=last.shipping_phone,
+            address=last.shipping_address,
+            city=last.shipping_city,
+            state=last.shipping_state,
+            pincode=last.shipping_zip,
+        )
+    return schemas.SavedShippingAddressOut(name=current_user.name)
+
 
 @router.get("/me", response_model=List[schemas.OrderOut])
 def get_my_orders(
