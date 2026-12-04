@@ -134,6 +134,29 @@ class TestRateLimitSecurityAndProxyTrust:
             limiter(req)
         assert exc.value.status_code == 503
 
+    def test_production_falls_back_to_memory_when_fail_closed_disabled(self, monkeypatch):
+        from fastapi import HTTPException
+        from starlette.requests import Request
+        import app.security.rate_limit as rl
+
+        monkeypatch.setenv("ENVIRONMENT", "production")
+        monkeypatch.setenv("FAIL_CLOSED_ON_STARTUP", "false")
+        monkeypatch.setattr(rl, "_redis_client", None)
+
+        limiter = rl.RateLimiter(requests=2, window_seconds=60, key_prefix="rl:test_fallback")
+        req = Request({
+            "type": "http",
+            "method": "GET",
+            "path": "/test",
+            "headers": [],
+            "client": ("203.0.113.20", 12345),
+        })
+        limiter(req)
+        limiter(req)
+        with pytest.raises(HTTPException) as exc:
+            limiter(req)
+        assert exc.value.status_code == 429
+
     def test_x_forwarded_for_ignored_from_untrusted_client(self, monkeypatch):
         from starlette.requests import Request
         import app.security.rate_limit as rl

@@ -25,6 +25,11 @@ def is_production() -> bool:
     return os.getenv("ENVIRONMENT", os.getenv("ENV", "development")).lower() == "production"
 
 
+def should_fail_closed() -> bool:
+    """Fail closed in production by default unless FAIL_CLOSED_ON_STARTUP=false is explicitly set."""
+    return is_production() and os.getenv("FAIL_CLOSED_ON_STARTUP", "true").lower() == "true"
+
+
 def _get_trusted_proxies() -> set[str]:
     raw = os.getenv("TRUSTED_PROXIES", "127.0.0.1,::1")
     return {p.strip() for p in raw.split(",") if p.strip()}
@@ -106,13 +111,13 @@ def _redis_is_allowed(
         return bool(result)
     except Exception as exc:
         logger.error("Redis rate-limit eval error: %s", exc)
-        if is_production():
+        if should_fail_closed():
             # Fail closed in production
             raise HTTPException(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
                 detail="Rate limiting service unavailable.",
             )
-        return True
+        return _mem_is_allowed(key, max_requests, window)
 
 
 # ── Public Dependency ─────────────────────────────────────────────────────────
@@ -156,7 +161,7 @@ class RateLimiter:
                 _redis_client, redis_key, self.max_requests, self.window
             )
         else:
-            if is_production():
+            if should_fail_closed():
                 logger.critical(
                     "CRITICAL: Blocking request in production because Redis rate-limiter is unavailable"
                 )
