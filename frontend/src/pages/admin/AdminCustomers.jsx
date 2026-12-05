@@ -61,7 +61,7 @@ export default function AdminCustomers() {
       }
       if (search) params.search = search
 
-      const { data } = await client.get('/api/admin/customers', { params })
+      const { data } = await client.get('/admin/customers', { params })
       setCustomers(Array.isArray(data?.items) ? data.items : [])
       setTotal(Number(data?.total || 0))
       setPages(Math.max(1, Number(data?.pages || 1)))

@@ -104,7 +104,7 @@ describe('AdminProducts & AdminCustomers', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Confirm Stock' }))
 
     await waitFor(() => {
-      expect(client.patch).toHaveBeenCalledWith('/api/admin/products/1/stock', {
+      expect(client.patch).toHaveBeenCalledWith('/admin/products/1/stock', {
         stock: 12,
       })
     })
@@ -117,7 +117,7 @@ describe('AdminProducts & AdminCustomers', () => {
 
   it('renders customers table with segment badges and customer detail order history', async () => {
     client.get.mockImplementation((url) => {
-      if (url === '/api/admin/customers') {
+      if (url === '/admin/customers') {
         return Promise.resolve({ data: SAMPLE_CUSTOMERS_PAGE })
       }
       return Promise.resolve({ data: SAMPLE_CUSTOMER_DETAIL })

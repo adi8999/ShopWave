@@ -39,7 +39,7 @@ export default function AdminOrderDetail() {
     setLoading(true)
     setError('')
     try {
-      const { data } = await client.get(`/api/admin/orders/${id}`)
+      const { data } = await client.get(`/admin/orders/${id}`)
       setOrder(data)
       const allowed = data?.allowed_next_statuses || []
       setSelectedStatus(allowed[0] || '')
@@ -62,7 +62,7 @@ export default function AdminOrderDetail() {
     setActionError('')
     setStatusFeedback('')
     try {
-      await client.patch(`/api/admin/orders/${id}/status`, {
+      await client.patch(`/admin/orders/${id}/status`, {
         status: selectedStatus,
       })
       setStatusFeedback(`Order status updated to "${selectedStatus}".`)
@@ -79,7 +79,7 @@ export default function AdminOrderDetail() {
     setActionError('')
     setStatusFeedback('')
     try {
-      const { data } = await client.post(`/api/admin/orders/${id}/refund`, {
+      const { data } = await client.post(`/admin/orders/${id}/refund`, {
         reason: refundReason.trim() || undefined,
       })
       setOrder(data)

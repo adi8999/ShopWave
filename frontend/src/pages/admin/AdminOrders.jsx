@@ -101,7 +101,7 @@ export default function AdminOrders() {
         params.search = search
       }
 
-      const { data } = await client.get('/api/admin/orders', { params })
+      const { data } = await client.get('/admin/orders', { params })
       setOrders(Array.isArray(data?.items) ? data.items : [])
       setTotal(Number(data?.total || 0))
       setPages(Math.max(1, Number(data?.pages || 1)))
@@ -146,7 +146,7 @@ export default function AdminOrders() {
     setUpdatingId(order.id)
     setActionError('')
     try {
-      await client.patch(`/api/admin/orders/${order.id}/status`, {
+      await client.patch(`/admin/orders/${order.id}/status`, {
         status: nextForward,
       })
       await fetchOrders()

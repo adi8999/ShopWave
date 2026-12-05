@@ -25,7 +25,7 @@ export default function AdminAnalytics() {
     setLoading(true)
     setError('')
     try {
-      const res = await client.get('/api/admin/analytics', { params: queryParams })
+      const res = await client.get('/admin/analytics', { params: queryParams })
       setData(res.data)
     } catch (err) {
       setError(err?.response?.data?.detail || 'Failed to load analytics')

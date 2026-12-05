@@ -96,7 +96,7 @@ export default function AdminProducts() {
       }
       if (search) params.search = search
 
-      const { data } = await client.get('/api/admin/products', { params })
+      const { data } = await client.get('/admin/products', { params })
       const items = Array.isArray(data?.items) ? data.items : []
       setProducts(items)
       setCategories(Array.isArray(data?.categories) ? data.categories : [])
@@ -169,10 +169,10 @@ export default function AdminProducts() {
         description: parsed.data.description || null,
       }
       if (editingProduct) {
-        await client.put(`/api/admin/products/${editingProduct.id}`, payload)
+        await client.put(`/admin/products/${editingProduct.id}`, payload)
         setActionMsg(`Updated "${parsed.data.name}".`)
       } else {
-        await client.post('/api/admin/products', payload)
+        await client.post('/admin/products', payload)
         setActionMsg(`Created "${parsed.data.name}".`)
       }
       setModalOpen(false)
@@ -197,7 +197,7 @@ export default function AdminProducts() {
     setSavingStock(true)
     try {
       const { product, nextStock } = pendingStockConfirm
-      await client.patch(`/api/admin/products/${product.id}/stock`, {
+      await client.patch(`/admin/products/${product.id}/stock`, {
         stock: nextStock,
       })
       setActionMsg(`Updated stock for "${product.name}" to ${nextStock}.`)

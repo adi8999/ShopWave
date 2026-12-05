@@ -36,7 +36,7 @@ export default function AdminCustomerDetail() {
     setLoading(true)
     setError('')
     try {
-      const { data } = await client.get(`/api/admin/customers/${id}`)
+      const { data } = await client.get(`/admin/customers/${id}`)
       setCustomer(data)
     } catch (err) {
       setError(err?.response?.data?.detail || 'Failed to load customer')

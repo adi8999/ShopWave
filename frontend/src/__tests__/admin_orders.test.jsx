@@ -118,7 +118,7 @@ describe('AdminOrders & AdminOrderDetail', () => {
     fireEvent.click(confirmBtn)
 
     await waitFor(() => {
-      expect(client.patch).toHaveBeenCalledWith('/api/admin/orders/101/status', {
+      expect(client.patch).toHaveBeenCalledWith('/admin/orders/101/status', {
         status: 'confirmed',
       })
     })
@@ -157,7 +157,7 @@ describe('AdminOrders & AdminOrderDetail', () => {
     // Update status via dropdown
     fireEvent.click(screen.getByRole('button', { name: 'Update Status' }))
     await waitFor(() => {
-      expect(client.patch).toHaveBeenCalledWith('/api/admin/orders/101/status', {
+      expect(client.patch).toHaveBeenCalledWith('/admin/orders/101/status', {
         status: 'confirmed',
       })
     })
@@ -172,7 +172,7 @@ describe('AdminOrders & AdminOrderDetail', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Confirm Refund' }))
 
     await waitFor(() => {
-      expect(client.post).toHaveBeenCalledWith('/api/admin/orders/101/refund', {
+      expect(client.post).toHaveBeenCalledWith('/admin/orders/101/refund', {
         reason: 'Customer cancelled',
       })
     })
