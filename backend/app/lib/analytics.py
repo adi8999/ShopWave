@@ -889,15 +889,16 @@ def record_analytics_event(
     if event_type not in models.ANALYTICS_EVENT_TYPES:
         return None
     try:
-        ev = models.AnalyticsEvent(
-            user_id=user_id,
-            order_id=order_id,
-            event_type=event_type,
-            event_metadata=metadata,
-            created_at=datetime.utcnow(),
-        )
-        db.add(ev)
-        db.flush()
+        with db.begin_nested():
+            ev = models.AnalyticsEvent(
+                user_id=user_id,
+                order_id=order_id,
+                event_type=event_type,
+                event_metadata=metadata,
+                created_at=datetime.utcnow(),
+            )
+            db.add(ev)
+            db.flush()
         return ev
     except Exception:
         return None
