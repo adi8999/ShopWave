@@ -6,7 +6,8 @@
     "build": "npm --prefix frontend install && npm --prefix frontend run build",
     "dev": "npm --prefix frontend run dev",
     "seed": "cd backend && python3 -m app.seed --force",
+    "seed:orders": "node scripts/seedOrders.js",
+    "make-admin": "node scripts/makeAdmin.js",
     "check:images": "node scripts/checkImages.js"
   }
 }
-

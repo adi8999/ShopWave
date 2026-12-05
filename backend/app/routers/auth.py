@@ -89,7 +89,10 @@ def signup(
         db.commit()
         logger.warning("Verification email delivery failed for user_id=%s", user.id)
 
-    access_token = create_access_token({"sub": str(user.id)}, token_version=user.token_version)
+    access_token = create_access_token(
+        {"sub": str(user.id), "role": user.role},
+        token_version=user.token_version,
+    )
     refresh_token = create_refresh_token_record(user, db)
     return {
         "access_token": access_token,
@@ -124,7 +127,10 @@ def login(
                 detail="MFA code required or invalid",
             )
 
-    access_token = create_access_token({"sub": str(user.id)}, token_version=user.token_version)
+    access_token = create_access_token(
+        {"sub": str(user.id), "role": user.role},
+        token_version=user.token_version,
+    )
     refresh_token = create_refresh_token_record(user, db)
     return {
         "access_token": access_token,
@@ -159,7 +165,10 @@ def refresh_access_token(
     record.revoked = True
     db.commit()
 
-    new_access = create_access_token({"sub": str(user.id)}, token_version=user.token_version)
+    new_access = create_access_token(
+        {"sub": str(user.id), "role": user.role},
+        token_version=user.token_version,
+    )
     new_refresh = create_refresh_token_record(user, db)
     return {
         "access_token": new_access,

@@ -34,6 +34,7 @@ from sqlalchemy import (
     Numeric,
     Index,
     JSON,
+    event,
 )
 from sqlalchemy.orm import relationship
 
@@ -74,6 +75,9 @@ CUSTOMER_ORDER_STATUS_MAP = {
 
 # ─── Users ────────────────────────────────────────────────────────────────────
 
+USER_ROLES = ("customer", "admin")
+
+
 class User(Base):
     __tablename__ = "users"
 
@@ -81,6 +85,7 @@ class User(Base):
     name = Column(String(100), nullable=False)
     email = Column(String(255), unique=True, index=True, nullable=False)
     hashed_password = Column(String(255), nullable=False)
+    role = Column(String(20), default="customer", nullable=False, index=True)
     is_admin = Column(Boolean, default=False, nullable=False)
     is_verified = Column(Boolean, default=False, nullable=False)
     token_version = Column(Integer, default=0, nullable=False)
@@ -88,9 +93,46 @@ class User(Base):
     mfa_secret = Column(String(64), nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
 
+    __table_args__ = (
+        CheckConstraint(
+            f"role IN {USER_ROLES}",
+            name="ck_user_role_valid",
+        ),
+        Index("ix_users_created_role", "created_at", "role"),
+    )
+
     cart_items = relationship("CartItem", back_populates="user", cascade="all, delete-orphan")
     orders = relationship("Order", back_populates="user")
     refresh_tokens = relationship("RefreshToken", back_populates="user", cascade="all, delete-orphan")
+
+
+@event.listens_for(User, "init")
+def _sync_user_role_on_init(target: User, args: tuple, kwargs: dict) -> None:
+    """Keep `role` ('customer' | 'admin') and `is_admin` synchronized on instantiation."""
+    role = kwargs.get("role")
+    is_admin = kwargs.get("is_admin")
+    if role == "admin" and is_admin is None:
+        kwargs["is_admin"] = True
+    elif is_admin is True and role is None:
+        kwargs["role"] = "admin"
+    else:
+        if role is None:
+            kwargs["role"] = "customer"
+        if is_admin is None:
+            kwargs["is_admin"] = kwargs["role"] == "admin"
+
+
+@event.listens_for(User, "before_insert")
+@event.listens_for(User, "before_update")
+def _sync_user_role_before_write(mapper, connection, target: User) -> None:
+    """Ensure `role` and `is_admin` never drift apart before DB flush."""
+    if target.role == "admin":
+        target.is_admin = True
+    elif target.is_admin and target.role != "admin":
+        target.role = "admin"
+    else:
+        target.role = "customer"
+        target.is_admin = False
 
 
 class RefreshToken(Base):
@@ -173,6 +215,7 @@ class Product(Base):
     __table_args__ = (
         CheckConstraint("price > 0", name="ck_product_price_positive"),
         CheckConstraint("stock >= 0", name="ck_product_stock_nonneg"),
+        Index("ix_products_active_stock", "is_active", "stock"),
     )
 
     category_rel = relationship("Category", back_populates="products")
@@ -294,6 +337,7 @@ class Order(Base):
     shipping_city = Column(String(100))
     shipping_state = Column(String(100), nullable=True)
     shipping_zip = Column(String(20))  # 6-digit Indian pincode for new orders
+    is_demo = Column(Boolean, default=False, nullable=False, index=True)
 
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
@@ -317,6 +361,10 @@ class Order(Base):
             f"payment_method IN {PAYMENT_METHODS}",
             name="ck_order_payment_method_valid",
         ),
+        Index("ix_orders_created_at", "created_at"),
+        Index("ix_orders_status", "status"),
+        Index("ix_orders_payment_status", "payment_status"),
+        Index("ix_orders_created_payment_status", "created_at", "payment_status", "status"),
     )
 
     user = relationship("User", back_populates="orders")
@@ -416,3 +464,32 @@ class RazorpayWebhookEvent(Base):
     razorpay_order_id = Column(String(64), nullable=True, index=True)
     razorpay_payment_id = Column(String(64), nullable=True)
     processed_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+
+
+# ─── Storefront funnel analytics events ──────────────────────────────────────
+
+ANALYTICS_EVENT_TYPES = (
+    "cart_created",
+    "checkout_started",
+    "payment_initiated",
+    "payment_success",
+)
+
+
+class AnalyticsEvent(Base):
+    """
+    Lightweight event log for tracking checkout funnel progression:
+    cart_created -> checkout_started -> payment_initiated -> payment_success.
+    """
+    __tablename__ = "analytics_events"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=True, index=True)
+    order_id = Column(Integer, ForeignKey("orders.id"), nullable=True, index=True)
+    event_type = Column(String(40), nullable=False, index=True)
+    event_metadata = Column(JSON, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False, index=True)
+
+    __table_args__ = (
+        Index("ix_analytics_events_type_created", "event_type", "created_at"),
+    )

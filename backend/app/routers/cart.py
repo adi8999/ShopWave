@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 from app import models, schemas
 from app.auth import get_current_user
 from app.database import get_db
+from app.lib.analytics import record_analytics_event
 
 router = APIRouter(prefix="/api/cart", tags=["cart"])
 
@@ -54,6 +55,12 @@ def add_to_cart(
         quantity=item.quantity,
     )
     db.add(cart_item)
+    record_analytics_event(
+        db,
+        "cart_created",
+        user_id=current_user.id,
+        metadata={"product_id": item.product_id, "quantity": item.quantity},
+    )
     db.commit()
     db.refresh(cart_item)
     return cart_item

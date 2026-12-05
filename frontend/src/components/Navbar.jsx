@@ -119,7 +119,7 @@ export default function Navbar() {
           {isLoggedIn && (
             <Link to="/orders" className={`nav-link ${isActive('/orders') ? 'active' : ''}`} onClick={() => setMobileOpen(false)}>My Orders</Link>
           )}
-          {user?.is_admin && (
+          {(user?.role === 'admin' || user?.is_admin) && (
             <Link to="/admin" className={`nav-link admin-nav-link ${isActive('/admin') ? 'active' : ''}`} onClick={() => setMobileOpen(false)}>
               <Shield size={14} /> Admin
             </Link>
@@ -156,7 +156,7 @@ export default function Navbar() {
                   <Link to="/orders" className="user-dropdown-item" onClick={() => setUserMenuOpen(false)}>
                     <Package size={15} /> My Orders
                   </Link>
-                  {user?.is_admin && (
+                  {(user?.role === 'admin' || user?.is_admin) && (
                     <Link to="/admin" className="user-dropdown-item admin-dropdown-item" onClick={() => setUserMenuOpen(false)}>
                       <Shield size={15} /> Admin Panel
                     </Link>

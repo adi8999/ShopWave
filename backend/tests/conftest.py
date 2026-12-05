@@ -57,8 +57,10 @@ def db_session(create_tables):
     # Reset in-memory and Redis rate-limit/cache state between tests so tests stay isolated
     from app.security import rate_limit as rl_mod
     from app import database as db_mod
+    from app.lib import analytics as analytics_mod
     with rl_mod._mem_lock:
         rl_mod._mem_store.clear()
+    analytics_mod.invalidate_overview_cache()
     for r_client in (rl_mod._redis_client, db_mod._redis_client):
         if r_client is not None:
             try:

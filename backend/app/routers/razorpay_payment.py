@@ -34,6 +34,7 @@ from app import models, schemas, payment_config as pay_cfg, pricing
 from app.auth import get_current_user
 from app.database import get_db
 from app.email_service import send_order_confirmation_email
+from app.lib.analytics import invalidate_overview_cache
 from app.security.rate_limit import checkout_limiter
 
 logger = logging.getLogger(__name__)
@@ -219,9 +220,18 @@ def finalize_razorpay_payment(
         order.razorpay_signature = razorpay_signature
 
     db.query(models.CartItem).filter(models.CartItem.user_id == order.user_id).delete()
+    from app.lib.analytics import record_analytics_event
+    record_analytics_event(
+        db,
+        "payment_success",
+        user_id=order.user_id,
+        order_id=order.id,
+        metadata={"payment_method": "razorpay"},
+    )
     db.commit()
     db.refresh(order)
 
+    invalidate_overview_cache()
     send_order_confirmation_email(order)
 
     try:
@@ -357,8 +367,24 @@ def create_razorpay_order(
         raise
 
     order.razorpay_order_id = rp_order["id"]
+    from app.lib.analytics import record_analytics_event
+    record_analytics_event(
+        db,
+        "checkout_started",
+        user_id=current_user.id,
+        order_id=order.id,
+        metadata={"payment_method": "razorpay"},
+    )
+    record_analytics_event(
+        db,
+        "payment_initiated",
+        user_id=current_user.id,
+        order_id=order.id,
+        metadata={"razorpay_order_id": order.razorpay_order_id},
+    )
     db.commit()
     db.refresh(order)
+    invalidate_overview_cache()
 
     return schemas.RazorpayCreateOrderResponse(
         order_id=order.id,
@@ -631,6 +657,7 @@ async def razorpay_webhook(
 
         order.payment_status = "failed"
         db.commit()
+        invalidate_overview_cache()
 
         try:
             loop = asyncio.get_running_loop()

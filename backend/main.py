@@ -5,9 +5,12 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, RedirectResponse
+from jose import JWTError, jwt as jose_jwt
 from starlette.middleware.base import BaseHTTPMiddleware
 
-from app.database import REDIS_AVAILABLE
+from app import models
+from app.auth import SECRET_KEY, ALGORITHM
+from app.database import REDIS_AVAILABLE, get_db
 from app.observability import (
     configure_logging,
     configure_sentry,
@@ -82,6 +85,75 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         return response
 
 
+# ── Admin RBAC Middleware (Layer 1 server-side enforcement for /api/admin/*) ──
+class AdminRBACMiddleware(BaseHTTPMiddleware):
+    """
+    Enforces role-based access control at the HTTP middleware boundary for every
+    `/api/admin` and `/api/admin/*` route before request routing occurs:
+      • 401 Unauthorized when logged out, missing Bearer token, or token revoked/expired
+      • 403 Forbidden when authenticated user does not hold role == 'admin'
+    Each handler in `app/routers/admin.py` ALSO runs `Depends(get_admin_user)` as Layer 2.
+    """
+
+    async def dispatch(self, request: Request, call_next):
+        path = request.url.path
+        if request.method != "OPTIONS" and (path == "/api/admin" or path.startswith("/api/admin/")):
+            auth_header = (request.headers.get("authorization") or "").strip()
+            if not auth_header.lower().startswith("bearer "):
+                return JSONResponse(
+                    status_code=401,
+                    content={"detail": "Authentication required"},
+                    headers={"WWW-Authenticate": "Bearer"},
+                )
+
+            token = auth_header[7:].strip()
+            if not token:
+                return JSONResponse(
+                    status_code=401,
+                    content={"detail": "Authentication required"},
+                    headers={"WWW-Authenticate": "Bearer"},
+                )
+
+            try:
+                payload = jose_jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+                raw_uid = payload.get("sub")
+                if raw_uid is None:
+                    raise ValueError("missing sub")
+                user_id = int(raw_uid)
+                token_ver = payload.get("ver", 0)
+            except (JWTError, ValueError, TypeError):
+                return JSONResponse(
+                    status_code=401,
+                    content={"detail": "Could not validate credentials"},
+                    headers={"WWW-Authenticate": "Bearer"},
+                )
+
+            dep_fn = request.app.dependency_overrides.get(get_db, get_db)
+            db_gen = dep_fn()
+            db = next(db_gen)
+            try:
+                user = db.query(models.User).filter(models.User.id == user_id).first()
+                if user is None or user.token_version != token_ver:
+                    return JSONResponse(
+                        status_code=401,
+                        content={"detail": "Could not validate credentials"},
+                        headers={"WWW-Authenticate": "Bearer"},
+                    )
+                if user.role != "admin" and not user.is_admin:
+                    return JSONResponse(
+                        status_code=403,
+                        content={"detail": "Admin access required"},
+                    )
+            finally:
+                try:
+                    next(db_gen)
+                except StopIteration:
+                    pass
+
+        return await call_next(request)
+
+
+app.add_middleware(AdminRBACMiddleware)
 app.add_middleware(SecurityHeadersMiddleware)
 app.add_middleware(RequestSizeLimitMiddleware)
 app.add_middleware(MetricsMiddleware)

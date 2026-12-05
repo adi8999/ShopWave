@@ -31,6 +31,7 @@ from app import models, schemas, payment_config as pay_cfg, pricing
 from app.auth import get_current_user, SECRET_KEY, ALGORITHM
 from app.database import get_db, get_redis
 from app.email_service import send_order_confirmation_email
+from app.lib.analytics import invalidate_overview_cache
 from app.security.rate_limit import checkout_limiter
 
 logger = logging.getLogger(__name__)
@@ -426,6 +427,7 @@ def checkout(
     db.query(models.CartItem).filter(models.CartItem.user_id == current_user.id).delete()
     db.commit()
     db.refresh(order)
+    invalidate_overview_cache()
     return order
 
 
@@ -534,6 +536,7 @@ def create_cod_order(
     db.query(models.CartItem).filter(models.CartItem.user_id == current_user.id).delete()
     db.commit()
     db.refresh(order)
+    invalidate_overview_cache()
     send_order_confirmation_email(order)
     return order
 

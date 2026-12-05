@@ -5,10 +5,10 @@ Monetary fields use Decimal (not float) throughout.  The API serialises them
 as strings or numbers – Pydantic handles the conversion automatically.
 """
 from decimal import Decimal
-from datetime import datetime
+from datetime import date, datetime
 import re
-from typing import Optional, List
-from pydantic import BaseModel, EmailStr, computed_field, field_validator
+from typing import Optional, List, Literal
+from pydantic import BaseModel, EmailStr, computed_field, field_validator, model_validator
 
 
 # ─── Auth ────────────────────────────────────────────────────────────────────
@@ -29,6 +29,7 @@ class UserOut(BaseModel):
     id: int
     name: str
     email: str
+    role: str = "customer"
     is_admin: bool
     is_verified: bool = False
     mfa_enabled: bool = False
@@ -464,6 +465,276 @@ class AuditLogOut(BaseModel):
     created_at: datetime
 
     model_config = {"from_attributes": True}
+
+
+class AdminSettingsOut(BaseModel):
+    currency: str
+    free_shipping_threshold: Decimal
+    flat_shipping_fee: Decimal
+    tax_rate: Decimal
+    cod_enabled: bool
+    cod_fee: Decimal
+    cod_max_order_value: Decimal
+    razorpay_enabled: bool
+    low_stock_default_threshold: int = 5
+    environment: str
+
+
+class AdminOrderSummaryOut(BaseModel):
+    id: int
+    user_id: int
+    customer_name: Optional[str] = None
+    customer_email: Optional[str] = None
+    shipping_phone: Optional[str] = None
+    shipping_city: Optional[str] = None
+    shipping_state: Optional[str] = None
+    item_count: int
+    total_amount: Decimal
+    payment_method: str
+    payment_status: str
+    status: str
+    order_status: str
+    allowed_next_statuses: List[str] = []
+    created_at: datetime
+
+
+class AdminOrdersPageOut(BaseModel):
+    items: List[AdminOrderSummaryOut]
+    total: int
+    page: int
+    pages: int
+    limit: int
+
+
+class AdminOrderActivityOut(BaseModel):
+    id: int
+    admin_id: int
+    admin_name: Optional[str] = None
+    action: str
+    details: Optional[str] = None
+    ip_address: Optional[str] = None
+    created_at: datetime
+
+
+class AdminOrderDetailOut(OrderOut):
+    customer_name: Optional[str] = None
+    allowed_next_statuses: List[str] = []
+    can_refund: bool = False
+    activity_log: List[AdminOrderActivityOut] = []
+
+
+class AdminOrderStatusUpdateRequest(BaseModel):
+    status: str
+
+
+class AdminOrderRefundRequest(BaseModel):
+    reason: Optional[str] = None
+
+
+class AdminOrdersQueryParams(BaseModel):
+    preset: Optional[Literal["today", "7d", "30d", "90d", "custom", "all"]] = "all"
+    start_date: Optional[date] = None
+    end_date: Optional[date] = None
+    status: str = "all"
+    payment_method: Literal["all", "razorpay", "cod", "stripe"] = "all"
+    payment_status: Literal["all", "pending", "paid", "failed", "refunded"] = "all"
+    search: Optional[str] = None
+    sort_by: Literal["date", "total"] = "date"
+    sort_dir: Literal["asc", "desc"] = "desc"
+    page: int = 1
+    limit: int = 20
+
+    @field_validator("status")
+    @classmethod
+    def validate_status_filter(cls, v: str) -> str:
+        allowed = {
+            "all",
+            "placed",
+            "confirmed",
+            "shipped",
+            "delivered",
+            "cancelled",
+            "draft",
+            "awaiting_payment",
+            "paid",
+            "processing",
+            "refunded",
+        }
+        cleaned = (v or "all").strip().lower()
+        if cleaned not in allowed:
+            raise ValueError(f"Invalid order status filter '{v}'")
+        return cleaned
+
+    @field_validator("page")
+    @classmethod
+    def validate_page(cls, v: int) -> int:
+        if v < 1:
+            raise ValueError("page must be >= 1")
+        return v
+
+    @field_validator("limit")
+    @classmethod
+    def validate_limit(cls, v: int) -> int:
+        if v < 1 or v > 100:
+            raise ValueError("limit must be between 1 and 100")
+        return v
+
+    @model_validator(mode="after")
+    def validate_date_order(self) -> "AdminOrdersQueryParams":
+        if self.start_date and self.end_date and self.start_date > self.end_date:
+            raise ValueError("start_date cannot be after end_date")
+        return self
+
+
+class AdminProductSummaryOut(BaseModel):
+    id: int
+    name: str
+    description: Optional[str] = None
+    price: Decimal
+    discount_price: Optional[Decimal] = None
+    category: str
+    brand: Optional[str] = None
+    image_url: Optional[str] = None
+    stock: int
+    low_stock_threshold: int
+    is_active: bool
+    units_sold: int = 0
+    revenue_generated: Decimal = Decimal("0.00")
+    created_at: datetime
+
+
+class AdminProductsPageOut(BaseModel):
+    items: List[AdminProductSummaryOut]
+    categories: List[str]
+    total: int
+    page: int
+    pages: int
+    limit: int
+
+
+class AdminProductsQueryParams(BaseModel):
+    search: Optional[str] = None
+    category: str = "all"
+    low_stock: bool = False
+    low_stock_threshold: Optional[int] = None
+    include_inactive: bool = True
+    sort_by: Literal["id", "name", "price", "stock", "units_sold", "revenue"] = "id"
+    sort_dir: Literal["asc", "desc"] = "asc"
+    page: int = 1
+    limit: int = 20
+
+    @field_validator("low_stock_threshold")
+    @classmethod
+    def validate_low_stock_threshold(cls, v: Optional[int]) -> Optional[int]:
+        if v is not None and (v < 0 or v > 10000):
+            raise ValueError("low_stock_threshold must be between 0 and 10000")
+        return v
+
+    @field_validator("page")
+    @classmethod
+    def validate_page(cls, v: int) -> int:
+        if v < 1:
+            raise ValueError("page must be >= 1")
+        return v
+
+    @field_validator("limit")
+    @classmethod
+    def validate_limit(cls, v: int) -> int:
+        if v < 1 or v > 100:
+            raise ValueError("limit must be between 1 and 100")
+        return v
+
+
+class AdminProductStockUpdateRequest(BaseModel):
+    stock: int
+
+    @field_validator("stock")
+    @classmethod
+    def validate_stock(cls, v: int) -> int:
+        if v < 0:
+            raise ValueError("stock must be >= 0")
+        return v
+
+
+class AdminCustomerSummaryOut(BaseModel):
+    id: int
+    name: str
+    email: str
+    joined_at: datetime
+    order_count: int
+    lifetime_value: Decimal
+    last_order_at: Optional[datetime] = None
+    segments: List[str]
+
+
+class AdminCustomersPageOut(BaseModel):
+    items: List[AdminCustomerSummaryOut]
+    total: int
+    page: int
+    pages: int
+    limit: int
+
+
+class AdminCustomersQueryParams(BaseModel):
+    search: Optional[str] = None
+    segment: Literal["all", "new", "repeat", "vip", "inactive"] = "all"
+    sort_by: Literal["joined", "ltv", "orders", "last_order"] = "ltv"
+    sort_dir: Literal["asc", "desc"] = "desc"
+    page: int = 1
+    limit: int = 20
+
+    @field_validator("page")
+    @classmethod
+    def validate_page(cls, v: int) -> int:
+        if v < 1:
+            raise ValueError("page must be >= 1")
+        return v
+
+    @field_validator("limit")
+    @classmethod
+    def validate_limit(cls, v: int) -> int:
+        if v < 1 or v > 100:
+            raise ValueError("limit must be between 1 and 100")
+        return v
+
+
+class AdminCustomerOrderItemOut(BaseModel):
+    id: int
+    total_amount: Decimal
+    status: str
+    order_status: str
+    payment_status: str
+    payment_method: str
+    item_count: int
+    created_at: datetime
+
+
+class AdminCustomerDetailOut(AdminCustomerSummaryOut):
+    orders: List[AdminCustomerOrderItemOut]
+
+
+class OverviewQueryParams(BaseModel):
+    preset: Literal["today", "7d", "30d", "90d", "custom"] = "30d"
+    start_date: Optional[date] = None
+    end_date: Optional[date] = None
+    low_stock_threshold: int = 5
+    refresh: bool = False
+
+    @field_validator("low_stock_threshold")
+    @classmethod
+    def validate_threshold(cls, v: int) -> int:
+        if v < 1 or v > 500:
+            raise ValueError("low_stock_threshold must be between 1 and 500")
+        return v
+
+    @model_validator(mode="after")
+    def validate_date_order(self) -> "OverviewQueryParams":
+        if self.start_date and self.end_date:
+            if self.start_date > self.end_date:
+                raise ValueError("start_date cannot be after end_date")
+            if (self.end_date - self.start_date).days + 1 > 366:
+                raise ValueError("Date range cannot exceed 366 days")
+        return self
 
 
 # ─── Pagination ───────────────────────────────────────────────────────────────

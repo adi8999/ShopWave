@@ -1,0 +1,88 @@
+.admin-analytics-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+@media (max-width: 820px) {
+  .admin-analytics-kpis {
+    grid-template-columns: 1fr;
+  }
+}
+
+.admin-analytics-kpi-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.1rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.admin-analytics-kpi-label {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.admin-analytics-kpi-value {
+  font-size: 1.65rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.admin-analytics-kpi-sub {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.admin-cohort-cell {
+  font-weight: 600;
+  text-align: center;
+  border-radius: 6px;
+  padding: 0.35rem 0.5rem;
+}
+
+.admin-cohort-cell.is-empty {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.admin-funnel-list {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+@media (max-width: 768px) {
+  .admin-funnel-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.admin-funnel-step {
+  padding: 0.75rem;
+  border-radius: 10px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+}
+
+.admin-funnel-step-title {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.admin-funnel-step-count {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: 0.2rem 0;
+}
+
+.admin-funnel-step-pct {
+  font-size: 0.76rem;
+  color: var(--accent);
+}
