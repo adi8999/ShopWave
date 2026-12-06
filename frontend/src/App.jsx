@@ -4,6 +4,7 @@ import { AuthProvider } from './context/AuthContext'
 import { CartProvider } from './context/CartContext'
 import { AdminDateRangeProvider } from './context/AdminDateRangeContext'
 import Navbar from './components/Navbar'
+import Footer from './components/Footer'
 import ProtectedRoute from './components/ProtectedRoute'
 import AdminRoute from './components/AdminRoute'
 import AdminLayout from './components/admin/AdminLayout'
@@ -98,6 +99,7 @@ function AppShell() {
           <Route path="settings" element={<AdminSettings />} />
         </Route>
       </Routes>
+      {!isAdminPath && <Footer />}
       {!isAdminPath && <ChatWidget />}
     </>
   )
@@ -113,14 +115,15 @@ export default function App() {
             position="bottom-right"
             toastOptions={{
               style: {
-                background: '#1e1e2a',
-                color: '#f1f0ff',
-                border: '1px solid #2a2a3a',
-                borderRadius: '12px',
-                fontSize: '14px',
+                background: '#141413',
+                color: '#FAF9F6',
+                border: '1px solid #2E2D2A',
+                borderRadius: '2px',
+                fontSize: '13px',
+                letterSpacing: '0.01em',
               },
-              success: { iconTheme: { primary: '#10d97e', secondary: '#1e1e2a' } },
-              error: { iconTheme: { primary: '#ef4444', secondary: '#1e1e2a' } },
+              success: { iconTheme: { primary: '#FAF9F6', secondary: '#141413' } },
+              error: { iconTheme: { primary: '#E57373', secondary: '#141413' } },
             }}
           />
         </CartProvider>

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Mail, Lock, User, Zap, Eye, EyeOff } from 'lucide-react'
+import { Mail, Lock, User, Eye, EyeOff } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { formatApiError } from '../api/client'
 import toast from 'react-hot-toast'
@@ -53,10 +53,9 @@ export default function Register() {
   return (
     <div className="auth-page page-fade">
       <div className="auth-container">
-        <div className="auth-logo">
-          <div className="auth-logo-icon"><Zap size={22} fill="currentColor" /></div>
-          <span>ShopWave</span>
-        </div>
+        <Link to="/" className="auth-logo">
+          ShopWave
+        </Link>
 
         <div className="auth-card card">
           <div className="auth-header">

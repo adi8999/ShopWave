@@ -14,8 +14,9 @@
 
 .admin-orders-title {
   margin: 0;
-  font-size: 1.35rem;
-  font-weight: 700;
+  font-family: var(--font-serif);
+  font-size: 1.75rem;
+  font-weight: 400;
   color: var(--text-primary);
 }
 
@@ -55,11 +56,11 @@
 .admin-select {
   width: 100%;
   padding: 0.55rem 0.75rem;
-  border-radius: 8px;
+  border-radius: 2px;
   border: 1px solid var(--border);
-  background: var(--bg-elevated);
+  background: var(--bg-card);
   color: var(--text-primary);
-  font-size: 0.875rem;
+  font-size: 0.85rem;
   outline: none;
   transition: border-color 0.15s ease;
 }
@@ -74,13 +75,15 @@
   align-items: center;
   justify-content: center;
   gap: 0.4rem;
-  padding: 0.55rem 0.9rem;
-  border-radius: 8px;
+  padding: 0.5rem 0.9rem;
+  border-radius: 2px;
   border: 1px solid var(--border);
-  background: var(--bg-elevated);
+  background: var(--bg-card);
   color: var(--text-primary);
-  font-size: 0.85rem;
+  font-size: 0.78rem;
   font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
   cursor: pointer;
   text-decoration: none;
   transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
@@ -123,11 +126,14 @@
 .admin-badge {
   display: inline-flex;
   align-items: center;
-  padding: 0.2rem 0.55rem;
-  border-radius: 999px;
-  font-size: 0.75rem;
-  font-weight: 600;
-  text-transform: capitalize;
+  padding: 0.18rem 0.5rem;
+  border-radius: 2px;
+  border: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
   white-space: nowrap;
 }
 
@@ -197,12 +203,12 @@
 
 .admin-skeleton-bar {
   height: 14px;
-  border-radius: 6px;
+  border-radius: 2px;
   background: linear-gradient(
     90deg,
-    var(--bg-elevated) 25%,
-    rgba(255, 255, 255, 0.08) 50%,
-    var(--bg-elevated) 75%
+    var(--bg-secondary) 25%,
+    rgba(20, 20, 19, 0.06) 50%,
+    var(--bg-secondary) 75%
   );
   background-size: 200% 100%;
   animation: admin-shimmer 1.4s infinite;

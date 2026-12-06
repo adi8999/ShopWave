@@ -17,28 +17,28 @@ import {
 import { formatPrice } from '../../utils/currency'
 
 const STATUS_COLORS = {
-  placed: '#f59e0b',
-  confirmed: '#6c63ff',
-  shipped: '#3b82f6',
-  delivered: '#10d97e',
-  cancelled: '#ef4444',
+  placed: '#9A6316',
+  confirmed: '#4A5D6E',
+  shipped: '#7C6F5B',
+  delivered: '#1F5C3E',
+  cancelled: '#A62B2B',
 }
 
 const PAYMENT_COLORS = {
-  razorpay: '#6c63ff',
-  cod: '#f59e0b',
-  stripe: '#3b82f6',
+  razorpay: '#141413',
+  cod: '#8C3B2B',
+  stripe: '#4A5D6E',
 }
 
 const CATEGORY_COLORS = [
-  '#6c63ff',
-  '#10d97e',
-  '#3b82f6',
-  '#f59e0b',
-  '#ec4899',
-  '#14b8a6',
-  '#8b5cf6',
-  '#f97316',
+  '#141413',
+  '#1F5C3E',
+  '#8C3B2B',
+  '#4A5D6E',
+  '#7C6F5B',
+  '#9A6316',
+  '#575550',
+  '#8A867E',
 ]
 
 function formatCompactINR(val) {
@@ -74,7 +74,7 @@ function ChartTooltip({ active, payload, label, currencyKeys = [] }) {
           <div key={idx} className="admin-chart-tooltip-row">
             <span
               className="admin-chart-dot"
-              style={{ background: entry.color || entry.payload?.fill || '#6c63ff' }}
+              style={{ background: entry.color || entry.payload?.fill || '#141413' }}
             />
             <span>{entry.name}:</span>
             <strong>{formatted}</strong>
@@ -131,25 +131,25 @@ export default function AdminOverviewCharts({ charts }) {
                 <ComposedChart data={revenueSeries} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
                   <defs>
                     <linearGradient id="revGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#10d97e" stopOpacity={0.35} />
-                      <stop offset="95%" stopColor="#10d97e" stopOpacity={0.02} />
+                      <stop offset="5%" stopColor="#141413" stopOpacity={0.14} />
+                      <stop offset="95%" stopColor="#141413" stopOpacity={0.01} />
                     </linearGradient>
                   </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
-                  <XAxis dataKey="label" tick={{ fill: '#9b9ab8', fontSize: 11 }} stroke="#2a2a3a" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E4E0D8" />
+                  <XAxis dataKey="label" tick={{ fill: '#575550', fontSize: 11 }} stroke="#E4E0D8" />
                   <YAxis
                     yAxisId="rev"
                     tickFormatter={formatCompactINR}
-                    tick={{ fill: '#9b9ab8', fontSize: 11 }}
-                    stroke="#2a2a3a"
+                    tick={{ fill: '#575550', fontSize: 11 }}
+                    stroke="#E4E0D8"
                     width={62}
                   />
                   <YAxis
                     yAxisId="ord"
                     orientation="right"
                     allowDecimals={false}
-                    tick={{ fill: '#9b9ab8', fontSize: 11 }}
-                    stroke="#2a2a3a"
+                    tick={{ fill: '#575550', fontSize: 11 }}
+                    stroke="#E4E0D8"
                     width={36}
                   />
                   <Tooltip content={<ChartTooltip currencyKeys={['revenue']} />} />
@@ -158,18 +158,18 @@ export default function AdminOverviewCharts({ charts }) {
                     yAxisId="ord"
                     dataKey="orders"
                     name="Orders"
-                    fill="#6c63ff"
-                    radius={[4, 4, 0, 0]}
+                    fill="#8A867E"
+                    radius={[2, 2, 0, 0]}
                     barSize={granularity === 'week' ? 22 : 14}
-                    opacity={0.75}
+                    opacity={0.55}
                   />
                   <Area
                     yAxisId="rev"
                     type="monotone"
                     dataKey="revenue"
                     name="Revenue (₹)"
-                    stroke="#10d97e"
-                    strokeWidth={2.5}
+                    stroke="#141413"
+                    strokeWidth={2}
                     fill="url(#revGrad)"
                   />
                 </ComposedChart>
@@ -204,7 +204,7 @@ export default function AdminOverviewCharts({ charts }) {
                     {ordersByStatus.map((entry) => (
                       <Cell
                         key={entry.status}
-                        fill={STATUS_COLORS[entry.status] || '#6c63ff'}
+                        fill={STATUS_COLORS[entry.status] || '#141413'}
                       />
                     ))}
                   </Pie>
@@ -232,11 +232,11 @@ export default function AdminOverviewCharts({ charts }) {
             <div className="admin-chart-box" style={{ height: 280 }}>
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={revenueByCategory} margin={{ top: 10, right: 12, left: 0, bottom: 16 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E4E0D8" />
                   <XAxis
                     dataKey="category"
-                    tick={{ fill: '#9b9ab8', fontSize: 11 }}
-                    stroke="#2a2a3a"
+                    tick={{ fill: '#575550', fontSize: 11 }}
+                    stroke="#E4E0D8"
                     interval={0}
                     angle={-18}
                     textAnchor="end"
@@ -244,12 +244,12 @@ export default function AdminOverviewCharts({ charts }) {
                   />
                   <YAxis
                     tickFormatter={formatCompactINR}
-                    tick={{ fill: '#9b9ab8', fontSize: 11 }}
-                    stroke="#2a2a3a"
+                    tick={{ fill: '#575550', fontSize: 11 }}
+                    stroke="#E4E0D8"
                     width={62}
                   />
                   <Tooltip content={<ChartTooltip currencyKeys={['revenue']} />} />
-                  <Bar dataKey="revenue" name="Revenue (₹)" radius={[6, 6, 0, 0]}>
+                  <Bar dataKey="revenue" name="Revenue (₹)" radius={[2, 2, 0, 0]}>
                     {revenueByCategory.map((entry, idx) => (
                       <Cell key={entry.category} fill={CATEGORY_COLORS[idx % CATEGORY_COLORS.length]} />
                     ))}
@@ -288,7 +288,7 @@ export default function AdminOverviewCharts({ charts }) {
                     {paymentItems.map((entry) => (
                       <Cell
                         key={entry.method}
-                        fill={PAYMENT_COLORS[entry.method] || '#8b5cf6'}
+                        fill={PAYMENT_COLORS[entry.method] || '#7C6F5B'}
                       />
                     ))}
                   </Pie>
@@ -320,17 +320,17 @@ export default function AdminOverviewCharts({ charts }) {
                   layout="vertical"
                   margin={{ top: 6, right: 20, left: 10, bottom: 6 }}
                 >
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
-                  <XAxis type="number" allowDecimals={false} tick={{ fill: '#9b9ab8', fontSize: 11 }} stroke="#2a2a3a" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E4E0D8" />
+                  <XAxis type="number" allowDecimals={false} tick={{ fill: '#575550', fontSize: 11 }} stroke="#E4E0D8" />
                   <YAxis
                     type="category"
                     dataKey="shortName"
                     width={145}
-                    tick={{ fill: '#f1f0ff', fontSize: 11 }}
-                    stroke="#2a2a3a"
+                    tick={{ fill: '#141413', fontSize: 11 }}
+                    stroke="#E4E0D8"
                   />
                   <Tooltip content={<ChartTooltip currencyKeys={['revenue']} />} />
-                  <Bar dataKey="units_sold" name="Units Sold" fill="#10d97e" radius={[0, 6, 6, 0]} />
+                  <Bar dataKey="units_sold" name="Units Sold" fill="#141413" radius={[0, 2, 2, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -368,21 +368,21 @@ export default function AdminOverviewCharts({ charts }) {
             <div className="admin-chart-box" style={{ height: 280 }}>
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={peakData} margin={{ top: 10, right: 10, left: 0, bottom: 4 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E4E0D8" />
                   <XAxis
                     dataKey="label"
-                    tick={{ fill: '#9b9ab8', fontSize: 10 }}
-                    stroke="#2a2a3a"
+                    tick={{ fill: '#575550', fontSize: 10 }}
+                    stroke="#E4E0D8"
                     interval={peakMode === 'hour' ? 2 : 0}
                   />
                   <YAxis
                     allowDecimals={false}
-                    tick={{ fill: '#9b9ab8', fontSize: 11 }}
-                    stroke="#2a2a3a"
+                    tick={{ fill: '#575550', fontSize: 11 }}
+                    stroke="#E4E0D8"
                     width={36}
                   />
                   <Tooltip content={<ChartTooltip currencyKeys={['revenue']} />} />
-                  <Bar dataKey="orders" name="Orders" fill="#6c63ff" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="orders" name="Orders" fill="#141413" radius={[2, 2, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>

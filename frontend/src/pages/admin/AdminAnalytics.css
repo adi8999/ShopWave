@@ -13,7 +13,7 @@
 .admin-analytics-kpi-card {
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 2px;
   padding: 1.1rem 1.25rem;
   display: flex;
   flex-direction: column;
@@ -27,8 +27,9 @@
 }
 
 .admin-analytics-kpi-value {
-  font-size: 1.65rem;
-  font-weight: 700;
+  font-family: var(--font-serif);
+  font-size: 2rem;
+  font-weight: 400;
   color: var(--text-primary);
 }
 
@@ -63,9 +64,9 @@
 }
 
 .admin-funnel-step {
-  padding: 0.75rem;
-  border-radius: 10px;
-  background: var(--bg-elevated);
+  padding: 0.85rem;
+  border-radius: 2px;
+  background: var(--bg-secondary);
   border: 1px solid var(--border);
 }
 

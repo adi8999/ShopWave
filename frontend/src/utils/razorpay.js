@@ -93,7 +93,7 @@ export function openRazorpayCheckout(orderData, { onSuccess, onFailure, onDismis
       wallet: true,
     },
     theme: {
-      color: '#6c63ff',
+      color: '#141413',
     },
     modal: {
       confirm_close: true,

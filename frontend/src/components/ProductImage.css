@@ -2,7 +2,7 @@
   position: relative;
   display: inline-block;
   overflow: hidden;
-  background: var(--bg-elevated, #1a1d2d);
+  background: var(--bg-secondary, #F3F1EC);
 }
 
 .sw-img-shell.sw-img-loading::before {
@@ -11,12 +11,12 @@
   inset: 0;
   background: linear-gradient(
     90deg,
-    rgba(255, 255, 255, 0.03) 0%,
-    rgba(255, 255, 255, 0.09) 50%,
-    rgba(255, 255, 255, 0.03) 100%
+    rgba(20, 20, 19, 0.02) 0%,
+    rgba(20, 20, 19, 0.06) 50%,
+    rgba(20, 20, 19, 0.02) 100%
   );
   background-size: 200% 100%;
-  animation: sw-img-shimmer 1.3s ease-in-out infinite;
+  animation: sw-img-shimmer 1.4s ease-in-out infinite;
   pointer-events: none;
 }
 
@@ -25,7 +25,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: opacity 0.2s ease;
+  transition: opacity 0.25s ease;
 }
 
 @keyframes sw-img-shimmer {

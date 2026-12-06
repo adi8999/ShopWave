@@ -117,31 +117,15 @@ export default function CategoryPage() {
   return (
     <div className="products-page">
       {/* Category Header Banner */}
-      <div style={{ marginBottom: 24 }}>
-        <Link to="/" className="btn btn-ghost btn-sm" style={{ marginBottom: 12 }}>
-          <ArrowLeft size={14} /> Back to Home
+      <div>
+        <Link to="/" className="btn btn-ghost btn-sm" style={{ marginBottom: 8, paddingLeft: 0 }}>
+          <ArrowLeft size={14} /> Back to Index
         </Link>
-        <div
-          className="card"
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 20,
-            padding: 20,
-            flexWrap: 'wrap',
-          }}
-        >
-          {categoryInfo?.image_url && (
-            <ProductImage
-              src={categoryInfo.image_url}
-              alt={categoryInfo.name}
-              width={96}
-              height={72}
-              priority
-              wrapperStyle={{ width: 96, height: 72, borderRadius: 12, flexShrink: 0 }}
-            />
-          )}
+        <div className="category-masthead">
           <div>
+            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: 6 }}>
+              DEPARTMENT
+            </div>
             <h1 className="section-title" style={{ marginBottom: 4 }}>
               {categoryInfo?.name || slug}
             </h1>
@@ -149,6 +133,16 @@ export default function CategoryPage() {
               {categoryInfo?.description || `Browse products in ${slug}`}
             </p>
           </div>
+          {categoryInfo?.image_url && (
+            <ProductImage
+              src={categoryInfo.image_url}
+              alt={categoryInfo.name}
+              width={112}
+              height={84}
+              priority
+              wrapperStyle={{ width: 112, height: 84, border: '1px solid var(--border)', flexShrink: 0 }}
+            />
+          )}
         </div>
       </div>
 

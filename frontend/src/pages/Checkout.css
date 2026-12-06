@@ -1,12 +1,11 @@
 .checkout-steps {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-bottom: 28px;
-  padding: 14px 18px;
-  background: var(--bg-card, #141420);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
+  gap: 14px;
+  margin-bottom: 32px;
+  padding: 14px 0;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
   flex-wrap: wrap;
 }
 
@@ -14,8 +13,10 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
   color: var(--text-muted);
 }
 
@@ -28,28 +29,28 @@
 }
 
 .checkout-step-num {
-  width: 24px;
-  height: 24px;
-  border-radius: var(--radius-full);
+  width: 22px;
+  height: 22px;
+  font-family: var(--font-mono);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 12px;
-  font-weight: 700;
-  background: var(--bg-elevated, #1d1d2b);
+  font-size: 11px;
+  font-weight: 500;
+  background: var(--bg-secondary);
   border: 1px solid var(--border);
   color: var(--text-secondary);
 }
 
 .checkout-step.active .checkout-step-num {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #fff;
+  background: var(--text-primary);
+  border-color: var(--text-primary);
+  color: #FAF9F6;
 }
 
 .checkout-step.done .checkout-step-num {
-  background: rgba(16, 217, 126, 0.15);
-  border-color: rgba(16, 217, 126, 0.4);
+  background: rgba(31, 92, 62, 0.08);
+  border-color: rgba(31, 92, 62, 0.3);
   color: var(--success);
 }
 
@@ -63,14 +64,14 @@
 .checkout-layout {
   display: grid;
   grid-template-columns: 1fr 400px;
-  gap: 32px;
+  gap: 40px;
   align-items: start;
 }
 
 .checkout-forms {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 24px;
 }
 
 .checkout-section {
@@ -83,6 +84,8 @@
   justify-content: space-between;
   gap: 12px;
   margin-bottom: 22px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
 }
 
 .checkout-section-title-group {
@@ -92,20 +95,20 @@
 }
 
 .checkout-section-header h2 {
-  font-size: 17px;
-  font-weight: 700;
+  font-family: var(--font-serif);
+  font-size: 23px;
+  font-weight: 400;
 }
 
 .checkout-section-icon {
-  width: 36px;
-  height: 36px;
-  background: var(--accent-glow);
-  border: 1px solid rgba(108, 99, 255, 0.3);
-  border-radius: var(--radius-sm);
+  width: 32px;
+  height: 32px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--accent-light);
+  color: var(--text-primary);
   flex-shrink: 0;
 }
 
@@ -125,10 +128,6 @@
   border-color: var(--danger);
 }
 
-.form-input.input-error:focus {
-  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.2);
-}
-
 .field-error {
   font-size: 12px;
   color: var(--danger);
@@ -146,11 +145,10 @@
   align-items: flex-start;
   gap: 14px;
   padding: 16px 18px;
-  border-radius: var(--radius-md);
   border: 1px solid var(--border);
-  background: var(--bg-elevated, #181826);
+  background: var(--bg-card);
   cursor: pointer;
-  transition: border-color 0.15s ease, background 0.15s ease;
+  transition: border-color var(--transition), background-color var(--transition);
 }
 
 .payment-method-card:hover:not(.disabled) {
@@ -158,20 +156,20 @@
 }
 
 .payment-method-card.selected {
-  border-color: var(--accent);
-  background: rgba(108, 99, 255, 0.08);
+  border-color: var(--text-primary);
+  background: var(--bg-secondary);
 }
 
 .payment-method-card.disabled {
-  opacity: 0.55;
+  opacity: 0.5;
   cursor: not-allowed;
 }
 
 .payment-method-radio {
   margin-top: 3px;
-  accent-color: var(--accent);
-  width: 16px;
-  height: 16px;
+  accent-color: var(--text-primary);
+  width: 15px;
+  height: 15px;
   cursor: pointer;
 }
 
@@ -189,8 +187,8 @@
 }
 
 .payment-method-title {
-  font-size: 15px;
-  font-weight: 700;
+  font-size: 14.5px;
+  font-weight: 600;
   color: var(--text-primary);
   display: inline-flex;
   align-items: center;
@@ -211,11 +209,13 @@
 }
 
 .payment-pill {
-  font-size: 11px;
-  font-weight: 600;
-  padding: 3px 8px;
-  border-radius: var(--radius-full);
-  background: rgba(255, 255, 255, 0.06);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 2px 7px;
+  background: var(--bg-card);
   border: 1px solid var(--border);
   color: var(--text-secondary);
 }
@@ -225,26 +225,25 @@
   align-items: flex-start;
   gap: 10px;
   padding: 12px 14px;
-  border-radius: var(--radius-sm);
   font-size: 13px;
   margin-bottom: 16px;
 }
 
 .checkout-alert-danger {
   background: var(--danger-bg);
-  border: 1px solid rgba(239, 68, 68, 0.3);
-  color: #fca5a5;
+  border: 1px solid rgba(166, 43, 43, 0.3);
+  color: var(--danger);
 }
 
 .checkout-alert-info {
-  background: rgba(16, 217, 126, 0.08);
-  border: 1px solid rgba(16, 217, 126, 0.25);
+  background: rgba(31, 92, 62, 0.06);
+  border: 1px solid rgba(31, 92, 62, 0.25);
   color: var(--success);
 }
 
 .checkout-summary {
   position: sticky;
-  top: 80px;
+  top: 96px;
 }
 
 .checkout-items {
@@ -261,10 +260,11 @@
 }
 
 .checkout-item-img {
-  width: 56px;
-  height: 56px;
+  width: 52px;
+  height: 64px;
   object-fit: cover;
-  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-secondary);
   flex-shrink: 0;
 }
 
@@ -283,34 +283,17 @@
 }
 
 .checkout-item-qty {
-  font-size: 12px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
   color: var(--text-muted);
 }
 
 .checkout-item-price {
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 600;
   color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
   flex-shrink: 0;
-}
-
-.cart-summary-rows {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.cart-summary-row {
-  display: flex;
-  justify-content: space-between;
-  font-size: 14px;
-  color: var(--text-secondary);
-}
-
-.cart-summary-row.total {
-  font-size: 17px;
-  font-weight: 700;
-  color: var(--text-primary);
 }
 
 .checkout-security-note {
@@ -319,7 +302,7 @@
   justify-content: center;
   gap: 6px;
   margin-top: 12px;
-  font-size: 12px;
+  font-size: 11.5px;
   color: var(--text-muted);
 }
 
@@ -327,6 +310,7 @@
   .checkout-layout {
     grid-template-columns: 1fr;
   }
+
   .checkout-summary {
     position: static;
   }
@@ -336,9 +320,11 @@
   .checkout-section {
     padding: 20px;
   }
+
   .form-row {
     grid-template-columns: 1fr;
   }
+
   .checkout-step-divider {
     display: none;
   }

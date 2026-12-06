@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
-import { ShoppingCart, ArrowLeft, Package } from 'lucide-react'
+import { ShoppingBag, ArrowLeft, Package } from 'lucide-react'
 import client from '../api/client'
 import { useCart } from '../context/CartContext'
 import ProductCard from '../components/ProductCard'
@@ -80,73 +80,38 @@ export default function ProductDetail() {
     <div className="product-detail-page page page-fade">
       <div className="container">
         <button className="btn btn-ghost btn-sm back-btn" onClick={() => navigate(-1)}>
-          <ArrowLeft size={16} /> Back
+          <ArrowLeft size={15} /> Back to Catalogue
         </button>
 
         <div className="product-detail-grid">
-          {/* Image Gallery */}
           <div>
             <div className="product-detail-image-wrap">
               <ProductImage
                 src={activeImage || product.image_url}
                 alt={product.name}
                 width={640}
-                height={640}
+                height={800}
                 priority
                 className="product-detail-image"
                 wrapperStyle={{ width: '100%', height: '100%', display: 'block' }}
               />
-              <div className="product-detail-badges">
-                <span className="badge badge-accent">{product.category}</span>
-                {discountPct > 0 && (
-                  <span
-                    className="badge"
-                    style={{
-                      background: 'rgba(16, 217, 126, 0.18)',
-                      color: '#10d97e',
-                      border: '1px solid rgba(16, 217, 126, 0.35)',
-                    }}
-                  >
-                    {discountPct}% OFF
-                  </span>
-                )}
-                {isOutOfStock && (
-                  <span
-                    className="badge"
-                    style={{
-                      background: 'var(--danger-bg)',
-                      color: 'var(--danger)',
-                      border: '1px solid rgba(239,68,68,0.2)',
-                    }}
-                  >
-                    Out of Stock
-                  </span>
-                )}
-              </div>
             </div>
 
             {gallery.length > 1 && (
-              <div style={{ display: 'flex', gap: 10, marginTop: 12, flexWrap: 'wrap' }}>
+              <div className="product-detail-thumbs">
                 {gallery.map((imgUrl, idx) => (
                   <button
                     key={idx}
                     type="button"
                     onClick={() => setActiveImage(imgUrl)}
-                    style={{
-                      padding: 0,
-                      borderRadius: 8,
-                      overflow: 'hidden',
-                      border: activeImage === imgUrl ? '2px solid var(--accent)' : '1px solid var(--border)',
-                      cursor: 'pointer',
-                      background: 'transparent',
-                    }}
+                    className={`product-detail-thumb-btn ${activeImage === imgUrl ? 'is-active' : ''}`}
                   >
                     <ProductImage
                       src={imgUrl}
                       alt={`${product.name} view ${idx + 1}`}
-                      width={64}
-                      height={64}
-                      wrapperStyle={{ width: 64, height: 64, display: 'block' }}
+                      width={68}
+                      height={84}
+                      wrapperStyle={{ width: 68, height: 84, display: 'block' }}
                     />
                   </button>
                 ))}
@@ -154,13 +119,13 @@ export default function ProductDetail() {
             )}
           </div>
 
-          {/* Info */}
           <div className="product-detail-info">
-            {product.brand && (
-              <span style={{ fontSize: 12, textTransform: 'uppercase', letterSpacing: 1, color: 'var(--accent-light)', fontWeight: 700 }}>
-                {product.brand} {product.subcategory ? `· ${product.subcategory}` : ''}
-              </span>
-            )}
+            <div className="product-detail-eyebrow">
+              {product.category}
+              {product.brand ? ` · ${product.brand}` : ''}
+              {product.subcategory ? ` · ${product.subcategory}` : ''}
+            </div>
+
             <h1 className="product-detail-name">{product.name}</h1>
 
             <div className="product-detail-rating">
@@ -169,31 +134,28 @@ export default function ProductDetail() {
               <span className="rating-count">({(product.review_count || 0).toLocaleString()} reviews)</span>
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, flexWrap: 'wrap' }}>
+            <div className="product-detail-price-row">
               <div className="product-detail-price">{formatPrice(effectivePrice)}</div>
               {discountPct > 0 && (
-                <span style={{ fontSize: 16, color: 'var(--text-muted)', textDecoration: 'line-through' }}>
-                  {formatPrice(product.price)}
-                </span>
+                <>
+                  <span className="product-detail-list-price">{formatPrice(product.price)}</span>
+                  <span className="product-detail-discount">{discountPct}% OFF</span>
+                </>
               )}
             </div>
 
             <p className="product-detail-desc">{product.description}</p>
 
             {Array.isArray(product.tags) && product.tags.length > 0 && (
-              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 12 }}>
+              <div className="product-detail-tags">
                 {product.tags.map((tag) => (
-                  <span key={tag} className="badge" style={{ background: 'var(--bg-elevated)', color: 'var(--text-secondary)' }}>
-                    #{tag}
-                  </span>
+                  <span key={tag} className="badge">{tag}</span>
                 ))}
               </div>
             )}
 
-            <div className="divider" />
-
             <div className="product-detail-stock">
-              <Package size={16} />
+              <Package size={15} />
               {isOutOfStock ? (
                 <span style={{ color: 'var(--danger)' }}>Out of stock</span>
               ) : (
@@ -208,11 +170,13 @@ export default function ProductDetail() {
                 <label className="form-label">Quantity</label>
                 <div className="quantity-controls">
                   <button
+                    type="button"
                     className="qty-btn"
                     onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                   >−</button>
                   <span className="qty-value">{quantity}</span>
                   <button
+                    type="button"
                     className="qty-btn"
                     onClick={() => setQuantity((q) => Math.min(product.stock, q + 1))}
                   >+</button>
@@ -226,19 +190,18 @@ export default function ProductDetail() {
               onClick={handleAddToCart}
               disabled={isOutOfStock || adding}
             >
-              <ShoppingCart size={18} />
+              <ShoppingBag size={16} />
               {adding ? 'Adding...' : isOutOfStock ? 'Out of Stock' : 'Add to Cart'}
             </button>
           </div>
         </div>
 
-        {/* Related Products */}
         {related.length > 0 && (
-          <section className="section" style={{ marginTop: 48 }}>
+          <section style={{ marginTop: 72 }}>
             <div className="section-header">
               <div>
-                <h2 className="section-title">Related Products</h2>
-                <p className="section-subtitle">More from {product.category}</p>
+                <h2 className="section-title">Related Objects</h2>
+                <p className="section-subtitle">Also in {product.category}</p>
               </div>
             </div>
             <div className="product-grid">

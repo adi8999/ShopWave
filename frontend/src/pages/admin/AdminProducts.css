@@ -25,10 +25,10 @@
 
 .admin-product-thumb {
   width: 44px;
-  height: 44px;
-  border-radius: 8px;
+  height: 54px;
+  border-radius: 2px;
   object-fit: cover;
-  background: var(--bg-elevated);
+  background: var(--bg-secondary);
   border: 1px solid var(--border);
   flex-shrink: 0;
 }
@@ -42,11 +42,12 @@
 .admin-stock-input {
   width: 72px;
   padding: 0.3rem 0.45rem;
-  border-radius: 6px;
+  border-radius: 2px;
   border: 1px solid var(--border);
-  background: var(--bg-elevated);
+  background: var(--bg-card);
   color: var(--text-primary);
-  font-size: 0.84rem;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
 }
 
 .admin-form-grid {
