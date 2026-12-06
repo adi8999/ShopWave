@@ -17,6 +17,7 @@ import Checkout from './pages/Checkout'
 import OrderSuccess from './pages/OrderSuccess'
 import Orders from './pages/Orders'
 import OrderDetail from './pages/OrderDetail'
+import OrderTracking from './pages/OrderTracking'
 import Login from './pages/Login'
 import Register from './pages/Register'
 import AdminSettings from './pages/admin/AdminSettings'
@@ -74,6 +75,14 @@ function AppShell() {
           element={
             <ProtectedRoute>
               <OrderDetail />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/orders/:id/track"
+          element={
+            <ProtectedRoute>
+              <OrderTracking />
             </ProtectedRoute>
           }
         />

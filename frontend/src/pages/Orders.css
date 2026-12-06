@@ -422,3 +422,160 @@
   .order-tracker { grid-template-columns: repeat(2, 1fr); }
   .order-confirm-hero { flex-direction: column; align-items: flex-start; }
 }
+
+/* ── Animated Editorial Checkmark ────────────────────────────────── */
+.order-check-svg {
+  width: 38px;
+  height: 38px;
+}
+
+.order-check-circle {
+  stroke: var(--success);
+  stroke-width: 2;
+  stroke-dasharray: 152;
+  stroke-dashoffset: 152;
+  animation: orderCircleDraw 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.order-check-tick {
+  stroke: var(--success);
+  stroke-width: 2.5;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+  stroke-dasharray: 42;
+  stroke-dashoffset: 42;
+  animation: orderTickDraw 0.35s 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes orderCircleDraw {
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes orderTickDraw {
+  to { stroke-dashoffset: 0; }
+}
+
+/* ── 6-Milestone Order Tracking Timeline ─────────────────────────── */
+.tracking-top-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+  flex-wrap: wrap;
+}
+
+.tracking-timeline {
+  list-style: none;
+  margin: 28px 0 0;
+  padding: 24px 0 0;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+}
+
+.tracking-step {
+  display: grid;
+  grid-template-columns: 32px 1fr;
+  gap: 16px;
+}
+
+.tracking-step-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.tracking-step-node {
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  background: var(--bg-secondary);
+  color: var(--text-muted);
+  flex-shrink: 0;
+  transition: background-color var(--transition), border-color var(--transition), color var(--transition);
+}
+
+.tracking-step.is-completed .tracking-step-node {
+  background: var(--success);
+  border-color: var(--success);
+  color: #FAF9F6;
+}
+
+.tracking-step.is-current .tracking-step-node {
+  background: var(--text-primary);
+  border-color: var(--text-primary);
+  color: #FAF9F6;
+}
+
+.tracking-step.is-cancelled .tracking-step-node {
+  background: var(--danger-bg);
+  border-color: rgba(166, 43, 43, 0.3);
+  color: var(--danger);
+}
+
+.tracking-step-line {
+  width: 1.5px;
+  flex: 1;
+  min-height: 26px;
+  background: var(--border);
+  margin: 4px 0;
+}
+
+.tracking-step.is-completed .tracking-step-line {
+  background: var(--success);
+}
+
+.tracking-step-content {
+  padding-bottom: 24px;
+}
+
+.tracking-step:last-child .tracking-step-content {
+  padding-bottom: 0;
+}
+
+.tracking-step-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.tracking-step-label {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.tracking-step.is-completed .tracking-step-label,
+.tracking-step.is-current .tracking-step-label {
+  color: var(--text-primary);
+}
+
+.tracking-step-time {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.tracking-step.is-current .tracking-step-time {
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+.tracking-step-desc {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-top: 3px;
+}
+
+@media (max-width: 560px) {
+  .tracking-step-header {
+    flex-direction: column;
+    gap: 2px;
+  }
+}

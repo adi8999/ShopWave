@@ -901,3 +901,19 @@ class CouponValidateResponse(BaseModel):
     code: Optional[str] = None
     discount_amount: Decimal = Decimal("0.00")
     final_total: Decimal
+
+
+class OrderTrackingMilestoneOut(BaseModel):
+    key: str
+    label: str
+    description: str
+    state: str  # "completed" | "current" | "pending" | "cancelled"
+    timestamp: Optional[datetime] = None
+
+
+class OrderTrackingOut(BaseModel):
+    order: OrderOut
+    current_status: str
+    current_stage_label: str
+    is_cancelled: bool
+    milestones: List[OrderTrackingMilestoneOut]

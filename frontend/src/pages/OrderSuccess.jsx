@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import {
-  CheckCircle,
   Truck,
   CreditCard,
   MapPin,
@@ -61,10 +60,10 @@ export default function OrderSuccess() {
     return (
       <div className="container page page-fade">
         <div className="empty-state">
-          <Package size={64} style={{ margin: '0 auto 16px', color: 'var(--text-muted)' }} />
+          <Package size={56} style={{ margin: '0 auto 16px', color: 'var(--text-muted)' }} />
           <h3>Order not found</h3>
           <p>{error || 'We could not load this order.'}</p>
-          <div style={{ display: 'flex', gap: 12, justifyContent: 'center', marginTop: 20 }}>
+          <div style={{ display: 'flex', gap: 12, justifyContent: 'center', marginTop: 20, flexWrap: 'wrap' }}>
             <Link to="/orders" className="btn btn-primary">
               My Orders
             </Link>
@@ -89,20 +88,26 @@ export default function OrderSuccess() {
   return (
     <div className="orders-page page page-fade">
       <div className="container" style={{ maxWidth: 920 }}>
-        {/* Confirmation Hero */}
+        {/* Congratulations Hero with Animated Checkmark */}
         <div className="order-confirm-hero card">
-          <div className="order-confirm-icon">
-            <CheckCircle size={36} />
+          <div className="order-confirm-icon" aria-hidden="true">
+            <svg className="order-check-svg" viewBox="0 0 52 52">
+              <circle className="order-check-circle" cx="26" cy="26" r="24" fill="none" />
+              <path className="order-check-tick" fill="none" d="M15 27l7 7 15-15" />
+            </svg>
           </div>
-          <div>
-            <span className="badge badge-success" style={{ marginBottom: 8 }}>
-              Order #{order.id} · {(order.order_status || 'confirmed').toUpperCase()}
-            </span>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
+              <span className="badge badge-success">
+                Order #{order.id} · {(order.order_status || 'confirmed').toUpperCase()}
+              </span>
+              <span className="order-ref-mono">CONGRATULATIONS</span>
+            </div>
             <h1 className="order-confirm-heading">
               {isCod ? 'Order Placed Successfully!' : 'Payment Successful — Order Confirmed!'}
             </h1>
             <p className="order-confirm-sub">
-              Placed on {formatOrderDate(order.created_at, true)}.
+              Thank you for shopping with ShopWave. Placed on {formatOrderDate(order.created_at, true)}.
               {order.customer_email && (
                 <>
                   {' '}
@@ -118,7 +123,7 @@ export default function OrderSuccess() {
         <div className="order-info-grid">
           <div className="order-info-card card">
             <div className="order-info-label">
-              <CreditCard size={15} /> Payment
+              <CreditCard size={14} /> Payment
             </div>
             <p className="order-info-value">{getPaymentMethodLabel(order.payment_method)}</p>
             <div style={{ marginTop: 6, display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
@@ -131,7 +136,7 @@ export default function OrderSuccess() {
 
           <div className="order-info-card card">
             <div className="order-info-label">
-              <Truck size={15} /> Estimated Delivery
+              <Truck size={14} /> Estimated Delivery
             </div>
             <p className="order-info-value">{estimatedDelivery}</p>
             <p className="order-info-muted">Standard tracked courier delivery</p>
@@ -139,7 +144,7 @@ export default function OrderSuccess() {
 
           <div className="order-info-card card">
             <div className="order-info-label">
-              <MapPin size={15} /> Delivering To
+              <MapPin size={14} /> Delivering To
             </div>
             <p className="order-info-value">{order.shipping_name}</p>
             <p className="order-info-muted">
@@ -153,7 +158,9 @@ export default function OrderSuccess() {
 
         {/* Order Items & Breakdown */}
         <div className="card" style={{ padding: 24, marginTop: 20 }}>
-          <h2 style={{ fontSize: 17, fontWeight: 700, marginBottom: 16 }}>Order Summary</h2>
+          <h2 style={{ fontFamily: 'var(--font-serif)', fontSize: 22, fontWeight: 400, marginBottom: 16 }}>
+            Order Summary
+          </h2>
 
           <div className="order-items">
             {(order.items || []).map((item) => {
@@ -171,7 +178,7 @@ export default function OrderSuccess() {
                     width={56}
                     height={56}
                     className="order-item-img"
-                    wrapperStyle={{ width: 56, height: 56, borderRadius: 8, flexShrink: 0 }}
+                    wrapperStyle={{ width: 56, height: 56, flexShrink: 0 }}
                   />
                   <div className="order-item-info">
                     <p className="order-item-name">{itemName}</p>
@@ -223,14 +230,14 @@ export default function OrderSuccess() {
 
         {/* Actions */}
         <div className="order-confirm-actions">
-          <Link to={`/orders/${order.id}`} className="btn btn-primary" id="view-order-detail-btn">
-            View Order Details <ArrowRight size={16} />
+          <Link to={`/orders/${order.id}/track`} className="btn btn-primary" id="track-my-order-btn">
+            <Truck size={15} /> Track My Order
           </Link>
-          <Link to="/orders" className="btn btn-secondary" id="view-all-orders-btn">
-            My Orders
+          <Link to={`/orders/${order.id}`} className="btn btn-secondary" id="view-order-detail-btn">
+            View Order Details <ArrowRight size={15} />
           </Link>
-          <Link to="/products" className="btn btn-ghost">
-            <ShoppingBag size={16} /> Continue Shopping
+          <Link to="/products" className="btn btn-ghost" id="continue-shopping-btn">
+            <ShoppingBag size={15} /> Continue Shopping
           </Link>
         </div>
       </div>

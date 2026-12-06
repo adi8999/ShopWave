@@ -5,6 +5,7 @@ import client from '../api/client'
 import { AuthProvider } from '../context/AuthContext'
 import OrderSuccess from '../pages/OrderSuccess'
 import OrderDetail from '../pages/OrderDetail'
+import OrderTracking from '../pages/OrderTracking'
 
 vi.mock('../api/client', () => ({
   default: {
@@ -80,6 +81,8 @@ describe('OrderSuccess and OrderDetail Pages', () => {
 
     await waitFor(() => {
       expect(screen.getByText(/Payment Successful — Order Confirmed!/i)).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: /Track My Order/i })).toHaveAttribute('href', '/orders/77/track')
+      expect(screen.getByRole('link', { name: /Continue Shopping/i })).toHaveAttribute('href', '/products')
       expect(screen.getByText('Paid')).toBeInTheDocument()
       expect(screen.getByText(/Ref: pay_RzpPaid77/)).toBeInTheDocument()
       expect(screen.getByText(/3–5 days/)).toBeInTheDocument()
@@ -131,6 +134,48 @@ describe('OrderSuccess and OrderDetail Pages', () => {
       expect(screen.getByText('Delivered')).toBeInTheDocument()
       expect(screen.getByText('ANC Wireless Headphones')).toBeInTheDocument()
       expect(screen.getByText(/\+91 9876543210/)).toBeInTheDocument()
+    })
+  })
+
+  it('renders /orders/:id/track with all 6 milestones without marking shipped/delivered prematurely', async () => {
+    client.get.mockResolvedValueOnce({
+      data: {
+        order: PAID_RAZORPAY_ORDER,
+        current_status: 'confirmed',
+        current_stage_label: 'Processing',
+        is_cancelled: false,
+        milestones: [
+          { key: 'order_placed', label: 'Order Placed', description: 'Recorded', state: 'completed', timestamp: '2026-12-04T10:00:00Z' },
+          { key: 'order_confirmed', label: 'Order Confirmed', description: 'Verified', state: 'completed', timestamp: '2026-12-04T10:01:00Z' },
+          { key: 'processing', label: 'Processing', description: 'Packing', state: 'completed', timestamp: '2026-12-04T10:02:00Z' },
+          { key: 'shipped', label: 'Shipped', description: 'Handed to courier', state: 'current', timestamp: null },
+          { key: 'out_for_delivery', label: 'Out for Delivery', description: 'En route', state: 'pending', timestamp: null },
+          { key: 'delivered', label: 'Delivered', description: 'Delivered', state: 'pending', timestamp: null },
+        ],
+      },
+    })
+
+    render(
+      <MemoryRouter initialEntries={['/orders/77/track']}>
+        <AuthProvider>
+          <Routes>
+            <Route path="/orders/:id/track" element={<OrderTracking />} />
+          </Routes>
+        </AuthProvider>
+      </MemoryRouter>
+    )
+
+    await waitFor(() => {
+      expect(screen.getByText('Track Order #77')).toBeInTheDocument()
+      expect(screen.getByText('Order Placed')).toBeInTheDocument()
+      expect(screen.getByText('Order Confirmed')).toBeInTheDocument()
+      expect(screen.getByTestId('tracking-step-processing')).toHaveTextContent('Processing')
+      expect(screen.getByText('Shipped')).toBeInTheDocument()
+      expect(screen.getByText('Out for Delivery')).toBeInTheDocument()
+      expect(screen.getByTestId('tracking-step-delivered')).toHaveTextContent('Delivered')
+      expect(screen.getByTestId('tracking-step-shipped')).toHaveClass('is-current')
+      expect(screen.getByTestId('tracking-step-delivered')).toHaveClass('is-pending')
+      expect(screen.getByRole('link', { name: /Continue Shopping/i })).toHaveAttribute('href', '/products')
     })
   })
 })

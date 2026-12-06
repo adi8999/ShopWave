@@ -648,6 +648,124 @@ def get_my_orders(
     )
 
 
+@router.get("/{order_id}/tracking", response_model=schemas.OrderTrackingOut)
+def get_order_tracking(
+    order_id: int,
+    current_user: models.User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """
+    Return the persisted 6-stage order tracking timeline derived from the
+    order's actual status, timestamps, and admin AuditLog transitions.
+    Never fabricates delivery or status updates.
+    """
+    order = (
+        db.query(models.Order)
+        .filter(models.Order.id == order_id, models.Order.user_id == current_user.id)
+        .first()
+    )
+    if not order:
+        raise HTTPException(status_code=404, detail="Order not found")
+
+    logs = (
+        db.query(models.AuditLog)
+        .filter(
+            models.AuditLog.target_type == "order",
+            models.AuditLog.target_id == str(order.id),
+            models.AuditLog.action.in_(("update_order_status", "refund_order")),
+        )
+        .order_by(models.AuditLog.created_at.asc())
+        .all()
+    )
+
+    stage_timestamps: dict[str, datetime] = {}
+    for entry in logs:
+        details = (entry.details or "").lower()
+        for target_key in ("confirmed", "processing", "shipped", "delivered"):
+            if f"-> {target_key}" in details or f"({target_key})" in details.split("->")[-1]:
+                stage_timestamps.setdefault(target_key, entry.created_at)
+
+    status = (order.status or "awaiting_payment").lower()
+    is_cancelled = status in ("cancelled", "refunded")
+
+    confirmed_done = status in ("paid", "processing", "shipped", "delivered")
+    processing_done = status in ("processing", "shipped", "delivered")
+    shipped_done = status in ("shipped", "delivered")
+    delivered_done = status == "delivered"
+
+    confirmed_ts = (
+        stage_timestamps.get("confirmed")
+        or order.paid_at
+        or (order.created_at if confirmed_done else None)
+    )
+    processing_ts = (
+        stage_timestamps.get("processing")
+        or stage_timestamps.get("confirmed")
+        or order.paid_at
+        or (order.updated_at if processing_done else None)
+    )
+    shipped_ts = stage_timestamps.get("shipped") or (order.updated_at if shipped_done else None)
+    delivered_ts = stage_timestamps.get("delivered") or (order.updated_at if delivered_done else None)
+
+    raw_steps = [
+        ("order_placed", "Order Placed", "Your order has been recorded.", True, order.created_at),
+        ("order_confirmed", "Order Confirmed", "Order verified and accepted.", confirmed_done, confirmed_ts),
+        ("processing", "Processing", "Items are being prepared and packed.", processing_done, processing_ts),
+        ("shipped", "Shipped", "Handed over to our courier partner.", shipped_done, shipped_ts),
+        (
+            "out_for_delivery",
+            "Out for Delivery",
+            "Courier is en route to your shipping address.",
+            delivered_done,
+            delivered_ts if delivered_done else None,
+        ),
+        ("delivered", "Delivered", "Order delivered and confirmed.", delivered_done, delivered_ts),
+    ]
+
+    milestones: list[schemas.OrderTrackingMilestoneOut] = []
+    if is_cancelled:
+        for key, label, desc, done, ts in raw_steps:
+            milestones.append(
+                schemas.OrderTrackingMilestoneOut(
+                    key=key,
+                    label=label,
+                    description=desc,
+                    state="completed" if done else "cancelled",
+                    timestamp=ts if done else None,
+                )
+            )
+        current_stage_label = status.title()
+    else:
+        found_current = False
+        current_stage_label = "Order Placed"
+        for key, label, desc, done, ts in raw_steps:
+            if done:
+                state = "completed"
+                current_stage_label = label
+            elif not found_current:
+                state = "current"
+                found_current = True
+            else:
+                state = "pending"
+            milestones.append(
+                schemas.OrderTrackingMilestoneOut(
+                    key=key,
+                    label=label,
+                    description=desc,
+                    state=state,
+                    timestamp=ts if done else None,
+                )
+            )
+
+    return schemas.OrderTrackingOut(
+        order=order,
+        current_status=order.order_status,
+        current_stage_label=current_stage_label,
+        is_cancelled=is_cancelled,
+        milestones=milestones,
+    )
+
+
 @router.get("/{order_id}", response_model=schemas.OrderOut)
 def get_order(
     order_id: int,

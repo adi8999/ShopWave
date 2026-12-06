@@ -160,11 +160,16 @@ export default function OrderDetail() {
             </div>
           )}
 
-          <div className="order-delivery-note">
-            <Truck size={16} />
-            <span>
-              Estimated Delivery: <strong>{estimatedDelivery}</strong>
+          <div className="order-delivery-note" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+              <Truck size={16} />
+              <span>
+                Estimated Delivery: <strong>{estimatedDelivery}</strong>
+              </span>
             </span>
+            <Link to={`/orders/${order.id}/track`} className="btn btn-secondary btn-sm">
+              Track My Order
+            </Link>
           </div>
         </div>
 
