@@ -704,8 +704,8 @@ def get_revenue_by_location(
     """Top cities/states by paid revenue from shipping addresses."""
     rows = (
         db.query(
-            func.coalesce(models.Order.shipping_city, "Unknown"),
-            func.coalesce(models.Order.shipping_state, ""),
+            models.Order.shipping_city,
+            models.Order.shipping_state,
             func.count(models.Order.id),
             func.coalesce(func.sum(models.Order.total_amount), 0),
         )
@@ -716,8 +716,8 @@ def get_revenue_by_location(
             models.Order.status.notin_(CANCELLED_OR_REFUNDED_STATUSES),
         )
         .group_by(
-            func.coalesce(models.Order.shipping_city, "Unknown"),
-            func.coalesce(models.Order.shipping_state, ""),
+            models.Order.shipping_city,
+            models.Order.shipping_state,
         )
         .order_by(func.sum(models.Order.total_amount).desc())
         .limit(limit)
