@@ -1,12 +1,6 @@
 # ⚡ ShopWave — Full-Stack E-Commerce Platform
 
-<<<<<<< HEAD
-> **Project Status**: **Staging / Hardening In Progress** — Core payment, security, migration, email abstraction, and AI-safety controls have been implemented and covered by automated tests. ShopWave is **not** guaranteed loophole-free; always complete environment-specific security checks (credential rotation, RDS security groups, TLS certificates, live Redis, and Stripe webhook verification) before handling real customer traffic.
-
-ShopWave is a full-stack e-commerce web application built with **React 19**, **FastAPI**, **PostgreSQL / SQLite**, **Redis**, **Stripe**, and an **AI shopping assistant** with allowlisted tools and user-scoped data access.
-=======
-A Deployment-ready full-stack e-commerce web application featuring user authentication, shopping cart persistence, dynamic product catalog management, administrative CRUD & sales analytics dashboard, and an **AI-powered shopping assistant chatbot with Google Gemini tool calling**.
->>>>>>> main
+> **Project Status**: **Production-Ready Admin & Checkout** — Full-stack e-commerce platform built with **React 19**, **FastAPI**, **PostgreSQL / SQLite**, **Razorpay & COD**, **Recharts**, and an **AI shopping assistant** with allowlisted tools and user-scoped data access.
 
 ---
 
@@ -181,6 +175,51 @@ Automated repository changes **cannot** rotate external provider credentials or 
    git filter-repo --invert-paths --path ShopWave-fixed.zip
    git push --force --all
    ```
+
+---
+
+## 📈 Admin Dashboard & Business KPIs (`/admin`)
+
+ShopWave includes a server-protected Admin Dashboard at `/admin` (hidden from search engines via `noindex` meta tags and `frontend/public/robots.txt`) where every figure is computed from the live database via [backend/app/lib/analytics.py](backend/app/lib/analytics.py).
+
+### 1. Role-Based Access Control (RBAC)
+- `users.role` (`"customer" | "admin"`, default `"customer"`, added in Alembic `007_user_role_field.py`).
+- Every `/api/admin/*` endpoint is enforced on the server by `AdminRBACMiddleware` in [backend/main.py](backend/main.py) and `get_admin_user` in [backend/app/auth.py](backend/app/auth.py) (`401` when logged out, `403` for non-admins).
+- Promote or revoke an admin by email:
+  ```bash
+  DATABASE_URL="postgresql://..." node scripts/makeAdmin.js admin@yourdomain.com
+  DATABASE_URL="postgresql://..." node scripts/makeAdmin.js admin@yourdomain.com --revoke
+  ```
+
+### 2. Overview Page (`/admin` — `GET /api/admin/overview`)
+- **8 KPI Cards** (with previous-period percentage comparison & configurable date range: Today, 7d, 30d, 90d, Custom):
+  - **Total Revenue (INR)**, **Total Orders**, **Average Order Value (AOV)**, **New Customers**
+  - **Paid Conversion Rate** (`paid` orders / total orders)
+  - **Pending Orders Needing Action** (`placed` / `confirmed`)
+  - **Low-Stock Products** (below configurable threshold, default `5`)
+  - **Cancelled & Refunded Orders** (count and INR value)
+- **7 Lazy-Loaded Charts** (`Recharts` via `React.lazy`):
+  - Revenue & order count over time (daily for 7d/30d, weekly for 90d)
+  - Orders by status (donut), Revenue by category (bar), Top 10 products (horizontal bar)
+  - Payment method split: Razorpay vs COD (pie + COD share %)
+  - Sales by hour of day & day of week, Revenue by shipping city/state
+- Overview KPIs are cached for **5 minutes** and automatically invalidated on order, payment, and stock mutations. Backed by composite indexes in Alembic `008_analytics_indexes.py`.
+
+### 3. Orders, Products, Customers & Analytics
+- **Orders (`/admin/orders`, `/admin/orders/:id`)**: Server-side pagination, search (order ID, email, phone), status/payment filters, sorting, allowed state transitions (`placed -> confirmed -> shipped -> delivered`; `cancelled` before `shipped`), `AuditLog` activity feed, and Razorpay refund API integration (`POST /api/admin/orders/{id}/refund`).
+- **Products (`/admin/products`)**: Units sold & revenue generated per product, category & low-stock filters, Zod-validated create/edit modal, and inline stock adjustment with confirmation.
+- **Customers (`/admin/customers`, `/admin/customers/:id`)**: Lifetime value (sum of paid orders), order count, and dynamic segments (`New` ≤ 30d, `Repeat` 2+ orders, `VIP` top 10% LTV, `Inactive` no order in 90d).
+- **Analytics (`/admin/analytics` — `GET /api/admin/analytics`)**: Monthly cohort retention table (Months +1, +2, +3), 4-stage checkout funnel (`cart_created -> checkout_started -> payment_initiated -> payment_success` via `analytics_events`, Alembic `009`), average delivery time, and cancellation/refund rates.
+
+### 4. Demo Order Seeding & Razorpay Env Vars
+```bash
+# Seed 300 realistic demo orders over 120 days (marked is_demo = true)
+DATABASE_URL="postgresql://..." node scripts/seedOrders.js
+
+# Remove all demo orders cleanly without touching real orders
+DATABASE_URL="postgresql://..." node scripts/seedOrders.js --delete
+```
+- **Razorpay Env Vars (Vercel)**: Set `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, and (optionally) `RAZORPAY_WEBHOOK_SECRET` in Vercel Environment Variables and redeploy so Checkout and Admin Refunds are active.
 
 ---
 
