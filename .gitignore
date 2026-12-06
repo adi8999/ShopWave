@@ -63,3 +63,5 @@ ShopWave*/
 coverage/
 .coverage
 PROJECT_CONTEXT.md
+.vercel
+.env*
